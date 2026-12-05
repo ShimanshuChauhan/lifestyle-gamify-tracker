@@ -1,0 +1,28 @@
+import type { Metadata, Viewport } from 'next';
+import { Fraunces, Nunito } from 'next/font/google';
+import './globals.css';
+
+const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces' });
+const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito' });
+
+export const metadata: Metadata = {
+  title: 'Garden',
+  description: 'A personal habit tracker wrapped in a light role-playing game.',
+  icons: { icon: '/icon.svg', apple: '/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'Garden', statusBarStyle: 'default' },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#86c06c',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${fraunces.variable} ${nunito.variable}`}>
+      <body className="font-round antialiased">{children}</body>
+    </html>
+  );
+}
