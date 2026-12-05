@@ -11,7 +11,6 @@ import {
   STATS,
   checkRestCap,
   dayOf,
-  evaluate,
   isLoggable,
   type Day,
   type Difficulty,
@@ -22,16 +21,15 @@ import {
 } from '@/lib/engine';
 import * as repo from '@/lib/repository';
 import type { Owner } from '@/lib/repository';
+import { currentSnapshot, snapshotFor } from '@/lib/snapshot';
 
 export type ActionResult = { ok: true; snapshot: Snapshot } | { ok: false; error: string };
 /** For forms driven by useActionState. */
 export type FormState = { ok: boolean; error?: string; at?: number } | null;
 
 async function load() {
-  const owner = await requireOwner();
-  const records = await repo.loadRecords(owner);
   const now = new Date();
-  return { owner, records, now, snapshot: evaluate(records, DEFAULT_RULES, now, owner.timezone) };
+  return { now, ...(await currentSnapshot()) };
 }
 
 /** After a write: keep the session fresh, refresh pages, and return the new snapshot. */
@@ -39,7 +37,7 @@ async function finish(ownerId: string): Promise<ActionResult> {
   await startSession(ownerId);
   revalidatePath('/', 'layout');
   const owner = (await repo.findOwnerById(ownerId))!;
-  return { ok: true, snapshot: evaluate(await repo.loadRecords(owner), DEFAULT_RULES, new Date(), owner.timezone) };
+  return { ok: true, snapshot: (await snapshotFor(owner)).snapshot };
 }
 
 const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });

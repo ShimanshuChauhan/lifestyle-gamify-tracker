@@ -4,9 +4,9 @@
 import { useRef, useState, useTransition } from 'react';
 import { toggleBreak, toggleCompletion, type ActionResult } from '@/app/actions';
 import { DEFAULT_RULES, type Day, type DueHabit, type Snapshot } from '@/lib/engine';
+import { hpMood, moodOf, weekdaysLabel } from '@/lib/format';
 import { CharacterSheet } from './character-sheet';
 import { burst, buzz, chime, rain } from './fx';
-import { hpMood } from '@/lib/format';
 import { Gardener, STAT_STYLE, StatIcon } from './ui';
 
 type Mode = 'today' | 'yesterday';
@@ -61,8 +61,9 @@ function Plant({ stage, done, color }: { stage: number; done: boolean; color: st
 }
 
 function Sky({ hp, exhausted }: { hp: number; exhausted: boolean }) {
-  const mood = exhausted ? 'storm' : hp >= 70 ? 'sun' : hp >= 40 ? 'partly' : 'grey';
-  const sky = { sun: ['#7dd3fc', '#e0f2fe'], partly: ['#93c5fd', '#e2e8f0'], grey: ['#94a3b8', '#cbd5e1'], storm: ['#64748b', '#94a3b8'] }[mood];
+  // Sunny, then cloudy, then rain when Exhausted (docs/adr/0002-garden-home-screen.md).
+  const weather = ({ great: 'sun', okay: 'partly', low: 'grey', exhausted: 'rain' } as const)[moodOf(hp, exhausted)];
+  const sky = { sun: ['#7dd3fc', '#e0f2fe'], partly: ['#93c5fd', '#e2e8f0'], grey: ['#94a3b8', '#cbd5e1'], rain: ['#64748b', '#94a3b8'] }[weather];
   return (
     <svg viewBox="0 0 390 230" className="absolute inset-0 h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
       <defs>
@@ -72,20 +73,20 @@ function Sky({ hp, exhausted }: { hp: number; exhausted: boolean }) {
         </linearGradient>
       </defs>
       <rect width="390" height="230" fill="url(#sky)" />
-      {(mood === 'sun' || mood === 'partly') && (
+      {(weather === 'sun' || weather === 'partly') && (
         <g>
           <circle cx="320" cy="70" r="46" fill="#fde68a" opacity="0.35" />
           <circle cx="320" cy="70" r="26" fill="#fcd34d" />
         </g>
       )}
-      {mood !== 'sun' && (
-        <g fill={mood === 'storm' ? '#cbd5e1' : '#fff'} opacity="0.95">
+      {weather !== 'sun' && (
+        <g fill={weather === 'rain' ? '#cbd5e1' : '#fff'} opacity="0.95">
           <ellipse cx="270" cy="86" rx="46" ry="18" />
           <ellipse cx="300" cy="72" rx="30" ry="20" />
           <ellipse cx="90" cy="60" rx="38" ry="14" />
         </g>
       )}
-      {mood === 'storm' &&
+      {weather === 'rain' &&
         [250, 270, 290, 310].map((x, i) => (
           <path key={x} d={`M${x} 108 l-4 12`} stroke="#e2e8f0" strokeWidth="2" className="anim-drizzle" style={{ animationDelay: `${i * 0.3}s` }} />
         ))}
@@ -110,9 +111,6 @@ function Hedge({ gap }: { gap: boolean }) {
     </div>
   );
 }
-
-const weekdayLabel = (weekdays: number[]) =>
-  weekdays.length === 7 ? 'Every day' : weekdays.join(',') === '1,2,3,4,5' ? 'Weekdays' : weekdays.join(',') === '6,7' ? 'Weekends' : 'Some days';
 
 export function Garden({ initial }: { initial: Snapshot }) {
   const [snapshot, setSnapshot] = useState(initial);
@@ -180,7 +178,7 @@ export function Garden({ initial }: { initial: Snapshot }) {
     );
   }
 
-  function toggleCommitment(commitmentId: string, broken: boolean) {
+  function toggleBroken(commitmentId: string, broken: boolean) {
     setConfirming(null);
     if (!broken) {
       chime('down');
@@ -203,7 +201,7 @@ export function Garden({ initial }: { initial: Snapshot }) {
             ) : (
               <>
                 <div className="font-cozy text-6xl font-semibold leading-none tracking-tight">{Math.round(snapshot.consistency * 100)}%</div>
-                <div className="mt-1.5 text-sm text-emerald-950/70">of your garden in bloom this month</div>
+                <div className="mt-1.5 text-sm text-emerald-950/70">of your garden in bloom</div>
               </>
             )}
             <div className="mt-2 text-xs font-semibold text-emerald-950/70">
@@ -230,11 +228,9 @@ export function Garden({ initial }: { initial: Snapshot }) {
       <div className="flex items-center justify-between px-5 pt-1">
         <span className="font-cozy text-lg">{mode === 'today' ? 'Today’s garden' : 'Yesterday’s garden'}</span>
         {mode === 'today' ? (
-          yesterdayLeft > 0 && (
-            <button onClick={() => setMode('yesterday')} className="rounded-full bg-white/60 px-3 py-1 text-xs font-semibold shadow-sm">
-              🪣 {yesterdayLeft} unwatered from yesterday
-            </button>
-          )
+          <button onClick={() => setMode('yesterday')} className="rounded-full bg-white/60 px-3 py-1 text-xs font-semibold shadow-sm">
+            {yesterdayLeft > 0 ? `🪣 ${yesterdayLeft} unwatered from yesterday` : 'Yesterday'}
+          </button>
         ) : (
           <button onClick={() => setMode('today')} className="rounded-full bg-emerald-900 px-3 py-1 text-xs font-semibold text-white shadow-sm">
             Back to today
@@ -295,7 +291,7 @@ export function Garden({ initial }: { initial: Snapshot }) {
                   <span className="flex-1">
                     Broke “{cm.name}”? It costs {DEFAULT_RULES.brokenCommitmentCost} HP when the Day closes.
                   </span>
-                  <button className="rounded-full bg-rose-500 px-3 py-1 font-semibold text-white" onClick={() => toggleCommitment(cm.commitmentId, false)}>
+                  <button className="rounded-full bg-rose-500 px-3 py-1 font-semibold text-white" onClick={() => toggleBroken(cm.commitmentId, false)}>
                     Yes
                   </button>
                   <button className="px-2 py-1" onClick={() => setConfirming(null)}>
@@ -304,11 +300,11 @@ export function Garden({ initial }: { initial: Snapshot }) {
                 </div>
               ) : (
                 <button
-                  onClick={() => (cm.broken ? toggleCommitment(cm.commitmentId, true) : setConfirming(cm.commitmentId))}
+                  onClick={() => (cm.broken ? toggleBroken(cm.commitmentId, true) : setConfirming(cm.commitmentId))}
                   className="flex w-full items-center gap-2 rounded-b-2xl bg-[var(--wood)] px-3 py-2.5 text-left text-sm text-[var(--wood-ink)]"
                 >
                   <span className="flex-1 font-bold">{cm.name}</span>
-                  <span className="text-xs">{cm.broken ? 'Broken · tap to undo' : `${weekdayLabel(cm.weekdays)} · tap if broken`}</span>
+                  <span className="text-xs">{cm.broken ? 'Broken · tap to undo' : `${weekdaysLabel(cm.weekdays)} · tap if broken`}</span>
                 </button>
               )}
             </div>

@@ -364,6 +364,15 @@ describe('Edits and archiving', () => {
     expect(s.today.habits).toEqual([]);
   });
 
+  it('archiving a Habit the same Day it was completed keeps that Day’s XP and Coins', () => {
+    const records = history()
+      .habit('gym', { from: '2026-12-01', difficulty: 'Hard' })
+      .completeEvery('gym', '2026-12-01', '2026-12-05')
+      .archiveHabit('gym', '2026-12-05')
+      .build();
+    expect(evaluate(records, rules, at('2026-12-05'), TZ).character).toMatchObject({ totalXp: 200, coins: 100 });
+  });
+
   it('a Commitment’s weekdays can change from today without changing past Days', () => {
     const records = history()
       .commitment('junk', { from: '2026-11-30' }) // every Day

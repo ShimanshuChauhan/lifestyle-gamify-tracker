@@ -150,7 +150,11 @@ export interface DayView {
   commitments: ApplicableCommitment[];
 }
 
-export type HistoryMark = 'done' | 'missed' | 'open' | 'rest' | 'inactive' | 'free';
+/**
+ * How a Day looks in a Habit's history. 'untracked': the Habit didn't exist or was Archived.
+ * 'empty': a Day of a weekly Habit with no Completion, which on its own is neither met nor missed.
+ */
+export type HistoryMark = 'done' | 'missed' | 'open' | 'rest' | 'untracked' | 'empty';
 
 export interface HabitProgress {
   habitId: string;
@@ -162,7 +166,7 @@ export interface HabitProgress {
   /** Share of finalised periods in the window whose Target was met; null when there are none yet. */
   consistency: number | null;
   streak: number;
-  /** The last N Days, oldest first. 'free' marks a Day of a weekly Habit with no Completion. */
+  /** The Consistency window's Days, oldest first. */
   history: { day: Day; mark: HistoryMark }[];
 }
 

@@ -1,7 +1,8 @@
 import 'server-only';
 import webpush from 'web-push';
-import { DEFAULT_RULES, evaluate, reminderFor } from '@/lib/engine';
+import { reminderFor } from '@/lib/engine';
 import * as repo from '@/lib/repository';
+import { snapshotFor } from '@/lib/snapshot';
 
 function configurePush(): boolean {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -20,8 +21,7 @@ export async function sendDueReminders(now = new Date()) {
   if (!configurePush()) return { sent: 0, skipped: 'push not configured' };
   let sent = 0;
   for (const owner of await repo.listOwners()) {
-    const records = await repo.loadRecords(owner);
-    const snapshot = evaluate(records, DEFAULT_RULES, now, owner.timezone);
+    const { snapshot } = await snapshotFor(owner, now);
     const reminder = reminderFor(
       snapshot,
       { enabled: owner.reminderEnabled, time: owner.reminderTime, lastSentDay: owner.reminderLastSentDay },

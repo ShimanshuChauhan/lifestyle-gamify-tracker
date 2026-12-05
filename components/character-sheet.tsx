@@ -83,7 +83,7 @@ export function CharacterSheet({ snapshot, onClose }: { snapshot: Snapshot; onCl
             );
           })}
         </div>
-        <div className="mt-4 text-center text-xs text-emerald-900/60">Consistency {percent(snapshot.consistency)} over 30 Days</div>
+        <div className="mt-4 text-center text-xs text-emerald-900/60">Consistency {percent(snapshot.consistency)} over {DEFAULT_RULES.consistencyWindowDays} Days</div>
       </div>
     </div>
   );

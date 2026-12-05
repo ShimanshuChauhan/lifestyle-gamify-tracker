@@ -29,7 +29,7 @@ export default async function ShopPage() {
         ))}
         {rewards.length === 0 && (
           <li className="rounded-3xl bg-white p-4 text-sm text-emerald-900/70">
-            The shop is empty. <Link className="font-semibold underline" href="/manage#rewards">Add a Reward</Link> you’d like to treat yourself to.
+            The shop is empty. <Link className="font-semibold underline" href="/manage#rewards">Add a Reward</Link> you’d like to buy with your Coins.
           </li>
         )}
       </ul>

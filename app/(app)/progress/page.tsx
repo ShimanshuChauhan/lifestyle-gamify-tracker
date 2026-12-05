@@ -1,7 +1,7 @@
 import { PageHeader } from '@/components/page-header';
 import { StatIcon } from '@/components/ui';
 import { percent } from '@/lib/format';
-import type { HistoryMark, Target } from '@/lib/engine';
+import { DEFAULT_RULES, type HistoryMark, type Target } from '@/lib/engine';
 import { currentSnapshot } from '@/lib/snapshot';
 
 export const dynamic = 'force-dynamic';
@@ -11,8 +11,8 @@ const MARK: Record<HistoryMark, { className: string; label: string }> = {
   missed: { className: 'bg-rose-300', label: 'Missed' },
   open: { className: 'bg-white ring-1 ring-emerald-900/20', label: 'Still open' },
   rest: { className: 'bg-sky-200', label: 'Rest' },
-  inactive: { className: 'bg-emerald-900/5', label: 'Not tracked' },
-  free: { className: 'bg-emerald-900/10', label: 'No session' },
+  untracked: { className: 'bg-emerald-900/5', label: 'Not tracked' },
+  empty: { className: 'bg-emerald-900/10', label: 'No Completion' },
 };
 
 const targetLabel = (t: Target) => (t.kind === 'daily' ? 'Daily' : `${t.times}× per week`);
@@ -22,7 +22,9 @@ export default async function ProgressPage() {
   const habits = snapshot.habits.filter((h) => !h.archived);
   return (
     <div className="pb-28">
-      <PageHeader title="Progress">Consistency over the last 30 Days: {percent(snapshot.consistency)}</PageHeader>
+      <PageHeader title="Progress">
+        Consistency over the last {DEFAULT_RULES.consistencyWindowDays} Days: {percent(snapshot.consistency)}
+      </PageHeader>
       <ul className="space-y-3 px-4">
         {habits.map((h) => (
           <li key={h.habitId} className="rounded-3xl bg-white p-4 shadow-sm">
@@ -41,7 +43,7 @@ export default async function ProgressPage() {
                 <div className="mt-1 text-xs text-emerald-900/60">🔥 Streak {h.streak}</div>
               </div>
             </div>
-            <div className="mt-3 grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1" aria-label="Last 30 Days">
+            <div className="mt-3 grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1" aria-label={`Last ${DEFAULT_RULES.consistencyWindowDays} Days`}>
               {h.history.map(({ day, mark }) => (
                 <span key={day} title={`${day}: ${MARK[mark].label}`} className={`aspect-square rounded-[4px] ${MARK[mark].className}`} />
               ))}
@@ -51,7 +53,7 @@ export default async function ProgressPage() {
         {habits.length === 0 && <li className="px-2 text-sm text-emerald-900/60">No Habits yet. Add one in Manage.</li>}
       </ul>
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 px-5 text-[11px] text-emerald-900/60">
-        {(['done', 'missed', 'open', 'rest', 'free'] as const).map((m) => (
+        {(['done', 'missed', 'open', 'rest', 'empty'] as const).map((m) => (
           <li key={m} className="flex items-center gap-1">
             <span className={`inline-block h-2.5 w-2.5 rounded-[3px] ${MARK[m].className}`} /> {MARK[m].label}
           </li>

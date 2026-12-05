@@ -180,7 +180,8 @@ export function evaluate(records: Records, rules: Rules, now: Date, timezone: st
 
   for (let day = firstDay; day <= today; day = addDays(day, 1)) {
     for (const c of completionsByDay.get(day) ?? []) {
-      const habit = activeHabitOn(c.habitId, day);
+      // A Completion keeps its earnings even if the Habit was archived later that Day.
+      const habit = versionOn((habitVersions.get(c.habitId) ?? []).filter((v) => !v.archived), day);
       if (!habit) continue;
       const xp = rules.xpPerDifficulty[habit.difficulty];
       statXp[habit.stat] += xp;
@@ -225,9 +226,9 @@ export function evaluate(records: Records, rules: Rules, now: Date, timezone: st
   const markOn = (habitId: string, day: Day): HistoryMark => {
     const v = activeHabitOn(habitId, day);
     if (isCompleted(habitId, day) && v) return 'done';
-    if (!v) return 'inactive';
+    if (!v) return 'untracked';
     if (isRest(day)) return 'rest';
-    if (v.target.kind === 'weekly') return 'free';
+    if (v.target.kind === 'weekly') return 'empty';
     return day <= lastFinalDay ? 'missed' : 'open';
   };
 

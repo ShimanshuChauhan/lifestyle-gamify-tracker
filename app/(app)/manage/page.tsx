@@ -17,6 +17,7 @@ import { PageHeader } from '@/components/page-header';
 import { PushToggle } from '@/components/push-toggle';
 import { StatIcon } from '@/components/ui';
 import { DEFAULT_RULES, DIFFICULTIES, STATS, type HabitProgress, type Weekday } from '@/lib/engine';
+import { weekdaysLabel } from '@/lib/format';
 import { currentSnapshot } from '@/lib/snapshot';
 
 export const dynamic = 'force-dynamic';
@@ -113,7 +114,7 @@ export default async function ManagePage() {
 
   return (
     <div className="pb-28">
-      <PageHeader title="Manage">Edits apply from today onward; past Days keep the rules they had.</PageHeader>
+      <PageHeader title="Manage">Edits apply from today onward; past Days keep the settings they had.</PageHeader>
 
       <Section title="Habits">
         <ul className="space-y-2">
@@ -158,7 +159,7 @@ export default async function ManagePage() {
                 <summary className="flex cursor-pointer list-none items-center gap-2">
                   <span className="flex-1 truncate font-semibold">{c.name}</span>
                   <span className="text-xs text-emerald-900/60">
-                    {c.weekdays.length === 7 ? 'Every day' : c.weekdays.map((w) => WEEKDAYS[w - 1].label).join(' ')}
+                    {weekdaysLabel(c.weekdays)}
                   </span>
                 </summary>
                 <div className="mt-3">
