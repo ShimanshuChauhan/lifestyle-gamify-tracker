@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { Fraunces, Nunito } from 'next/font/google';
+import { Fraunces, Lilita_One, Nunito } from 'next/font/google';
 import './globals.css';
 
 const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces' });
 const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito' });
+const lilita = Lilita_One({ weight: '400', subsets: ['latin'], variable: '--font-game' });
 
 export const metadata: Metadata = {
   title: 'Garden',
@@ -21,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${nunito.variable}`}>
+    <html lang="en" className={`${fraunces.variable} ${nunito.variable} ${lilita.variable}`}>
       <body className="font-round antialiased">{children}</body>
     </html>
   );

@@ -60,27 +60,3 @@ export function Portrait({ size = 64, exhausted = false }: { size?: number; exha
     </svg>
   );
 }
-
-/** The gardener who stands in the garden; tapping them opens the Character sheet. */
-export function Gardener({ exhausted }: { exhausted: boolean }) {
-  return (
-    <svg viewBox="0 0 50 80" width="46" height="74" aria-hidden>
-      <ellipse cx="25" cy="77" rx="16" ry="3" fill="#000" opacity="0.15" />
-      <rect x="15" y="52" width="7" height="24" rx="3" fill="#1e3a8a" />
-      <rect x="28" y="52" width="7" height="24" rx="3" fill="#1e3a8a" />
-      <path d="M11 56 C11 38 17 33 25 33 C33 33 39 38 39 56Z" fill={exhausted ? '#9ca3af' : '#f59e0b'} />
-      <circle cx="25" cy="23" r="10" fill="#f8d7b5" />
-      <ellipse cx="25" cy="15" rx="17" ry="4" fill="#eab308" />
-      <path d="M16 15 C16 5 34 5 34 15Z" fill="#facc15" />
-      {exhausted ? (
-        <path d="M20 24 h3 M27 24 h3" stroke="#3f2a1d" strokeWidth="1.3" strokeLinecap="round" />
-      ) : (
-        <>
-          <circle cx="21" cy="24" r="1.2" fill="#3f2a1d" />
-          <circle cx="29" cy="24" r="1.2" fill="#3f2a1d" />
-        </>
-      )}
-      <path d={exhausted ? 'M21.5 29 Q25 27 28.5 29' : 'M21.5 28 Q25 31 28.5 28'} stroke="#3f2a1d" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-    </svg>
-  );
-}

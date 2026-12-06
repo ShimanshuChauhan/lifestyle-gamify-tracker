@@ -4,7 +4,7 @@ import type { Weekday } from '@/lib/engine';
 
 export type Mood = 'great' | 'okay' | 'low' | 'exhausted';
 
-/** The Character's mood from HP; the garden's weather and the mood word both follow it. */
+/** The Character's mood from HP, shown as a mood word next to the hearts. */
 export function moodOf(hp: number, exhausted: boolean): Mood {
   if (exhausted) return 'exhausted';
   if (hp >= 70) return 'great';

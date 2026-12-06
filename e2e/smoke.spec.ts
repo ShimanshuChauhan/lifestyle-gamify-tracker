@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { E2E_EMAIL } from '../playwright.config';
 
-test('sign in, water a Habit on Today, and see XP rise on the Character', async ({ page }) => {
+test('sign in, complete a Habit on Today, and see XP rise on the Character', async ({ page }) => {
   const login = await page.request.post('/api/test-login', { data: { email: E2E_EMAIL, timezone: 'Asia/Kolkata' } });
   expect(login.ok()).toBe(true);
 

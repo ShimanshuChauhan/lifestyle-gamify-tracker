@@ -1,4 +1,4 @@
-// One-tap feedback: a soft chime, a haptic buzz (Android only), rain and a burst of petals.
+// One-tap feedback: a soft chime, a haptic buzz (Android only) and a burst of sparks.
 let ctx: AudioContext | null = null;
 
 export function chime(kind: 'up' | 'down' | 'big' = 'up') {
@@ -60,19 +60,6 @@ export function burst(at: Element | null, color: string, count = 10) {
     el.animate(
       [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${Math.cos(ang) * dist}px,${Math.sin(ang) * dist}px)`, opacity: 0 }],
       { duration: 600, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' },
-    ).onfinish = () => el.remove();
-  }
-}
-
-/** Raindrops falling onto an element: the plant being watered. */
-export function rain(onto: Element | null, color = '#60a5fa', count = 8) {
-  if (!onto || reducedMotion()) return;
-  const r = onto.getBoundingClientRect();
-  for (let i = 0; i < count; i++) {
-    const el = dot(r.left + r.width * (0.25 + Math.random() * 0.5), r.top - 10, 6, color);
-    el.animate(
-      [{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translateY(${r.height * 0.7}px)`, opacity: 0 }],
-      { duration: 550 + Math.random() * 250, delay: i * 45, easing: 'ease-in', fill: 'forwards' },
     ).onfinish = () => el.remove();
   }
 }
