@@ -6,7 +6,7 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 self.addEventListener('fetch', () => {});
 
 self.addEventListener('push', (event) => {
-  let data = { title: 'Your garden', body: 'Anything left today?' };
+  let data = { title: 'Questline', body: 'Anything left today?' };
   try {
     data = { ...data, ...event.data.json() };
   } catch {}

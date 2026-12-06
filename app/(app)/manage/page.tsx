@@ -145,7 +145,7 @@ export default async function ManagePage() {
         </ul>
         <details className="mt-3">
           <summary className="cursor-pointer text-sm font-semibold text-emerald-800">+ New Habit</summary>
-          <ActionForm action={saveHabit} submit="Plant it" className="mt-3">
+          <ActionForm action={saveHabit} submit="Add Habit" className="mt-3">
             <HabitFields />
           </ActionForm>
         </details>

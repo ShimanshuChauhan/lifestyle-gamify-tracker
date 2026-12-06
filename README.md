@@ -1,4 +1,4 @@
-# Garden — Lifestyle Gamify Tracker
+# Questline — Lifestyle Gamify Tracker
 
 A personal, phone-first habit tracker wrapped in a light role-playing game. Spec: issue #1. Domain language: `GLOSSARY.md`. Decisions: `docs/adr/`.
 

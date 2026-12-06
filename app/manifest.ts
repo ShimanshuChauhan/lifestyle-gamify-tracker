@@ -2,13 +2,13 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Garden — habit tracker',
-    short_name: 'Garden',
+    name: 'Questline — habit tracker',
+    short_name: 'Questline',
     start_url: '/',
     scope: '/',
     display: 'standalone',
     background_color: '#f4f8ec',
-    theme_color: '#86c06c',
+    theme_color: '#14532d',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
