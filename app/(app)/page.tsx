@@ -1,9 +1,9 @@
-import { Journey } from '@/components/journey';
+import { Room } from '@/components/room/room';
 import { currentSnapshot } from '@/lib/snapshot';
 
 export const dynamic = 'force-dynamic';
 
-export default async function TodayPage() {
+export default async function HomePage() {
   const { snapshot } = await currentSnapshot();
-  return <Journey initial={snapshot} key={`${snapshot.today.day}`} />;
+  return <Room initial={snapshot} key={`${snapshot.today.day}`} />;
 }

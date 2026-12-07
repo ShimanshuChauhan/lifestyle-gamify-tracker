@@ -18,6 +18,10 @@ _Avoid_: Date, calendar day
 How demanding a **Habit** is (Easy, Medium or Hard), which sets how much **XP** and **Coin** it earns.
 _Avoid_: Weight, effort, priority
 
+**Action**:
+What the **Character** is seen doing in the room when a **Habit** is done; every Habit has exactly one, picked from a fixed list (walk, treadmill, sleep, meditate, read, guitar), with a generic one for Habits that fit nothing else.
+_Avoid_: Activity, animation, type, category
+
 **Completion**:
 The record that a **Habit** was done on a given **Day**; a Habit has at most one Completion per Day.
 _Avoid_: Check-in, log, tick, entry

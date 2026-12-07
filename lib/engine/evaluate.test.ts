@@ -71,6 +71,33 @@ describe('Today', () => {
     expect(s.today.habits[0]).toMatchObject({ xp: 20, coins: 10, stat: 'Vitality' });
   });
 
+  it('carries each Habit’s Action into the Today view and the Habit list, defaulting to generic', () => {
+    const records = history()
+      .habit('guitar', { from: '2026-12-01', action: 'guitar' })
+      .habit('misc', { from: '2026-12-01' })
+      .build();
+    const s = evaluate(records, rules, at('2026-12-05'), TZ);
+    expect(s.today.habits.map((h) => [h.habitId, h.action])).toEqual([
+      ['guitar', 'guitar'],
+      ['misc', 'generic'],
+    ]);
+    expect(s.habits.map((h) => [h.habitId, h.action])).toEqual([
+      ['guitar', 'guitar'],
+      ['misc', 'generic'],
+    ]);
+  });
+
+  it('an edit to a Habit’s Action applies from its Day onward, and the Habit list shows the latest', () => {
+    const records = history()
+      .habit('steps', { from: '2026-12-01' })
+      .editHabit('steps', '2026-12-05', { action: 'walk' })
+      .build();
+    const s = evaluate(records, rules, at('2026-12-05'), TZ);
+    expect(s.yesterday.habits[0].action).toBe('generic');
+    expect(s.today.habits[0].action).toBe('walk');
+    expect(s.habits[0].action).toBe('walk');
+  });
+
   it('the Yesterday view shows yesterday’s Completions', () => {
     const records = history().habit('sleep', { from: '2026-12-01' }).complete('sleep', '2026-12-04').build();
     const s = evaluate(records, rules, at('2026-12-05'), TZ);
@@ -100,11 +127,11 @@ describe('Today', () => {
     expect(s.today.habits[0].week).toEqual({ done: 2, times: 4 });
   });
 
-  it('a weekly Habit stays due until its Target is met for the week, then leaves Today', () => {
+  it('a weekly Habit stays on Today after its Target is met for the week, showing the count', () => {
     const b = history()
       .habit('gym', { from: '2026-11-20', target: weekly(2) })
       .complete('gym', '2026-11-30', '2026-12-01');
-    expect(evaluate(b.build(), rules, at('2026-12-05'), TZ).today.habits).toEqual([]);
+    expect(evaluate(b.build(), rules, at('2026-12-05'), TZ).today.habits[0]).toMatchObject({ completed: false, week: { done: 2, times: 2 } });
     // Met today: it stays, shown as completed, so the tap can be undone.
     const s = evaluate(history().habit('gym', { from: '2026-11-20', target: weekly(2) }).complete('gym', '2026-11-30', '2026-12-05').build(), rules, at('2026-12-05'), TZ);
     expect(s.today.habits[0]).toMatchObject({ completed: true, week: { done: 2, times: 2 } });

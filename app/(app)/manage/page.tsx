@@ -16,7 +16,7 @@ import { ActionButton, ActionForm, inputClass, labelClass } from '@/components/f
 import { PageHeader } from '@/components/page-header';
 import { PushToggle } from '@/components/push-toggle';
 import { StatIcon } from '@/components/ui';
-import { DEFAULT_RULES, DIFFICULTIES, STATS, type HabitProgress, type Weekday } from '@/lib/engine';
+import { DEFAULT_HABIT_ACTION, DEFAULT_RULES, DIFFICULTIES, HABIT_ACTIONS, STATS, type HabitProgress, type Weekday } from '@/lib/engine';
 import { weekdaysLabel } from '@/lib/format';
 import { currentSnapshot } from '@/lib/snapshot';
 
@@ -77,6 +77,16 @@ function HabitFields({ habit }: { habit?: HabitProgress }) {
             {STATS.map((s) => (
               <option key={s} value={s}>
                 {s}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={`${labelClass} col-span-2`}>
+          Action
+          <select name="action" defaultValue={habit?.action ?? DEFAULT_HABIT_ACTION} className={inputClass}>
+            {HABIT_ACTIONS.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.label}
               </option>
             ))}
           </select>

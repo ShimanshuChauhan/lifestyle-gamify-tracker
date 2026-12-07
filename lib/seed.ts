@@ -3,16 +3,17 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/lib/db/client';
 import * as t from '@/lib/db/schema';
-import { dayOf, type Difficulty, type Stat, type Weekday } from '@/lib/engine';
+import { dayOf, type Difficulty, type HabitAction, type Stat, type Weekday } from '@/lib/engine';
 import { findOwnerByEmail, type Owner } from '@/lib/repository';
 
 /** The starting list from the spec, so the first Day needs no setup. */
-const STARTING_HABITS: { name: string; times?: number; difficulty: Difficulty; stat: Stat }[] = [
-  { name: 'Gym', times: 4, difficulty: 'Hard', stat: 'Strength' },
-  { name: '8k steps', difficulty: 'Medium', stat: 'Vitality' },
-  { name: 'Read 20 min', difficulty: 'Medium', stat: 'Mind' },
-  { name: 'Asleep by 11:30pm', difficulty: 'Medium', stat: 'Vitality' },
-  { name: 'Meditate 10 min', difficulty: 'Easy', stat: 'Mind' },
+const STARTING_HABITS: { name: string; times?: number; difficulty: Difficulty; stat: Stat; action: HabitAction }[] = [
+  { name: 'Treadmill', times: 4, difficulty: 'Hard', stat: 'Strength', action: 'treadmill' },
+  { name: '10k steps', difficulty: 'Medium', stat: 'Vitality', action: 'walk' },
+  { name: 'Read 20 min', difficulty: 'Medium', stat: 'Mind', action: 'read' },
+  { name: 'Asleep by 11:30pm', difficulty: 'Medium', stat: 'Vitality', action: 'sleep' },
+  { name: 'Meditate 10 min', difficulty: 'Easy', stat: 'Mind', action: 'meditate' },
+  { name: 'Guitar', times: 4, difficulty: 'Medium', stat: 'Mind', action: 'guitar' },
 ];
 const STARTING_COMMITMENTS: { name: string; weekdays: Weekday[] }[] = [{ name: 'No junk food', weekdays: [1, 2, 3, 4, 5] }];
 
@@ -40,6 +41,7 @@ export async function signInOwner(email: string, timezone: string): Promise<Owne
       targetTimes: h.times ?? null,
       difficulty: h.difficulty,
       stat: h.stat,
+      action: h.action,
     }));
     await tx.insert(t.habitVersions).values(habits);
     await tx.insert(t.commitmentVersions).values(

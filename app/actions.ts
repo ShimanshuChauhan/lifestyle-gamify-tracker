@@ -9,11 +9,13 @@ import {
   DEFAULT_RULES,
   DIFFICULTIES,
   STATS,
+  isHabitAction,
   checkRestCap,
   dayOf,
   isLoggable,
   type Day,
   type Difficulty,
+  type HabitAction,
   type Snapshot,
   type Stat,
   type Target,
@@ -81,19 +83,21 @@ async function formResult(run: () => Promise<ActionResult>): Promise<FormState> 
 
 // --- Habits ---
 
-function parseHabit(f: FormData): { name: string; target: Target; difficulty: Difficulty; stat: Stat } | string {
+function parseHabit(f: FormData): { name: string; target: Target; difficulty: Difficulty; stat: Stat; action: HabitAction } | string {
   const name = text(f, 'name');
   const difficulty = text(f, 'difficulty') as Difficulty;
   const stat = text(f, 'stat') as Stat;
   if (!name) return 'Give the Habit a name.';
   if (!DIFFICULTIES.includes(difficulty)) return 'Pick a Difficulty.';
   if (!STATS.includes(stat)) return 'Pick a Stat.';
+  const action = text(f, 'action');
+  if (!isHabitAction(action)) return 'Pick an Action.';
   if (text(f, 'targetKind') === 'weekly') {
     const times = int(f, 'times');
     if (!(times >= 1 && times <= 7)) return 'A weekly Target is 1 to 7 times.';
-    return { name, target: { kind: 'weekly', times }, difficulty, stat };
+    return { name, target: { kind: 'weekly', times }, difficulty, stat, action };
   }
-  return { name, target: { kind: 'daily' }, difficulty, stat };
+  return { name, target: { kind: 'daily' }, difficulty, stat, action };
 }
 
 /** Creates a Habit, or edits one from today onward. */
@@ -120,8 +124,8 @@ export async function setHabitArchived(habitId: string, archived: boolean): Prom
   const { owner, snapshot } = await load();
   const h = snapshot.habits.find((x) => x.habitId === habitId);
   if (!h || h.archived === archived) return fail(archived ? 'That Habit is already archived.' : 'That Habit is not archived.');
-  const { name, target, difficulty, stat } = h;
-  await repo.putHabitVersion(owner.id, habitId, today(owner), { name, target, difficulty, stat, archived });
+  const { name, target, difficulty, stat, action } = h;
+  await repo.putHabitVersion(owner.id, habitId, today(owner), { name, target, difficulty, stat, action, archived });
   return finish(owner.id);
 }
 

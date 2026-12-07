@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Fraunces, Lilita_One, Nunito } from 'next/font/google';
+import { Fraunces, Lilita_One, Nunito, Pixelify_Sans } from 'next/font/google';
 import './globals.css';
 
 const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces' });
 const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito' });
 const lilita = Lilita_One({ weight: '400', subsets: ['latin'], variable: '--font-game' });
+const pixel = Pixelify_Sans({ subsets: ['latin'], variable: '--font-pixel' });
 
 export const metadata: Metadata = {
   title: 'Questline',
@@ -22,7 +23,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${nunito.variable} ${lilita.variable}`}>
+    <html lang="en" className={`${fraunces.variable} ${nunito.variable} ${lilita.variable} ${pixel.variable}`}>
       <body className="font-round antialiased">{children}</body>
     </html>
   );

@@ -1,10 +1,10 @@
 'use client';
-import { BarChart3, Map as MapIcon, Settings2, ShoppingBag } from 'lucide-react';
+import { BarChart3, House, Settings2, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const ITEMS = [
-  { href: '/', label: 'Journey', icon: MapIcon },
+  { href: '/', label: 'Room', icon: House },
   { href: '/progress', label: 'Progress', icon: BarChart3 },
   { href: '/shop', label: 'Shop', icon: ShoppingBag },
   { href: '/manage', label: 'Manage', icon: Settings2 },

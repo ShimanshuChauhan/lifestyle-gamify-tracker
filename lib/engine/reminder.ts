@@ -25,7 +25,8 @@ export function reminderFor(snapshot: Snapshot, settings: ReminderSettings, now:
   if (!settings.enabled || settings.lastSentDay === day) return null;
   if (minutesIntoDay(now, timezone) < minutesIntoDayOfClock(settings.time)) return null;
 
-  const open = snapshot.today.habits.filter((h) => !h.completed);
+  // A weekly Habit whose Target is already met this week isn't left to do.
+  const open = snapshot.today.habits.filter((h) => !h.completed && !(h.week && h.week.done >= h.week.times));
   const askAboutCommitments = snapshot.today.commitments.length > 0 && !snapshot.today.commitments.some((c) => c.broken);
   if (open.length === 0 && !askAboutCommitments) return null;
 

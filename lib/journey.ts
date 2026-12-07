@@ -1,7 +1,7 @@
 // The journey map's Stars and Chests (docs/adr/0003-journey-map-home-screen.md). Display only: they are worked
 // out from the Snapshot on every render and never change XP, Coins or HP, so retuning them needs no migration.
 
-import { addDays, weekStartOf, type Day, type DayView, type Snapshot } from '@/lib/engine';
+import { addDays, weekStartOf, type Day, type Snapshot } from '@/lib/engine';
 
 export type Stars = 0 | 1 | 2 | 3;
 
@@ -31,13 +31,6 @@ export function starsFor(done: number, due: number): Stars {
   if (due === 0 || done === 0) return 0;
   const r = done / due;
   return r >= 1 ? 3 : r >= 0.6 ? 2 : 1;
-}
-
-/** Done and due for today or yesterday, from the Day's live view, so a tap shows before the server answers. */
-export function dayViewCount(view: DayView) {
-  const due = view.habits.filter((h) => h.target.kind === 'daily' || h.completed);
-  const done = due.filter((h) => h.completed).length;
-  return { done, due: due.length, stars: starsFor(done, due.length) };
 }
 
 /**

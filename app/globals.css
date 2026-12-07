@@ -14,6 +14,9 @@ body {
 .font-cozy { font-family: var(--font-fraunces), Georgia, serif; }
 .font-round { font-family: var(--font-nunito), ui-rounded, system-ui, sans-serif; }
 .font-game { font-family: var(--font-game), ui-rounded, system-ui, sans-serif; letter-spacing: .01em; }
+.font-pixel { font-family: var(--font-pixel), ui-monospace, monospace; }
+/* The room's canvas is scaled up by whole pixels; keep every pixel square. */
+.pixelated { image-rendering: crisp-edges; image-rendering: pixelated; }
 .bar-fill { transition: width 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
 
 @keyframes float-up {

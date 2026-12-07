@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluate } from './evaluate';
 import { reminderFor } from './reminder';
 import { DEFAULT_RULES as rules } from './rules';
-import { TZ, at, history } from './testing';
+import { TZ, at, history, weekly } from './testing';
 
 const settings = { enabled: true, time: '21:00', lastSentDay: null };
 
@@ -60,6 +60,16 @@ describe('Evening reminder', () => {
       title: 'All Habits done today',
       body: 'Any Commitments broken today?',
     });
+  });
+
+  it('leaves out a weekly Habit whose Target is already met this week', () => {
+    const records = history()
+      .habit('read', { from: '2026-12-01', name: 'Read 20 min' })
+      .habit('gym', { from: '2026-12-01', name: 'Gym', target: weekly(2) })
+      .complete('gym', '2026-12-01', '2026-12-02')
+      .build();
+    const now = at('2026-12-05', '22:00');
+    expect(reminderFor(evaluate(records, rules, now, TZ), settings, now, TZ)?.body).toBe('Read 20 min.');
   });
 
   it('sends nothing when every Habit is done and no Commitment applies today', () => {

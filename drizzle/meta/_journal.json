@@ -8,6 +8,20 @@
       "when": 1796458328820,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796640618651,
+      "tag": "0001_habit_action",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796640643366,
+      "tag": "0002_habit_changes",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 // Public types for the game engine. Vocabulary follows GLOSSARY.md.
+import type { HabitAction } from './habit-actions';
 
 /** A Day, written as its calendar date 'YYYY-MM-DD'. A Day runs from 4:00am to 4:00am local time. */
 export type Day = string;
@@ -22,6 +23,7 @@ export interface HabitVersion {
   target: Target;
   difficulty: Difficulty;
   stat: Stat;
+  action: HabitAction;
   archived: boolean;
 }
 
@@ -127,6 +129,7 @@ export interface DueHabit {
   target: Target;
   difficulty: Difficulty;
   stat: Stat;
+  action: HabitAction;
   completed: boolean;
   /** XP a Completion on this Day earns. */
   xp: number;
@@ -162,6 +165,7 @@ export interface HabitProgress {
   target: Target;
   difficulty: Difficulty;
   stat: Stat;
+  action: HabitAction;
   archived: boolean;
   /** Share of finalised periods in the window whose Target was met; null when there are none yet. */
   consistency: number | null;

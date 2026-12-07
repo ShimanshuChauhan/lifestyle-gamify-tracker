@@ -1,6 +1,6 @@
 // Raw records only (ADR 0002): nothing derived — HP, XP, Coins, Level — is ever stored.
 import { boolean, date, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
-import type { Difficulty, Stat, Weekday } from '@/lib/engine';
+import type { Difficulty, HabitAction, Stat, Weekday } from '@/lib/engine';
 
 const day = (name: string) => date(name, { mode: 'string' });
 
@@ -26,6 +26,7 @@ export const habitVersions = pgTable(
     targetTimes: integer('target_times'),
     difficulty: text('difficulty').$type<Difficulty>().notNull(),
     stat: text('stat').$type<Stat>().notNull(),
+    action: text('action').$type<HabitAction>().notNull().default('generic'),
     archived: boolean('archived').notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.habitId, t.effectiveFrom] })],

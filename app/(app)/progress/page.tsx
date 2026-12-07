@@ -1,4 +1,6 @@
+import { JourneyMap } from '@/components/journey';
 import { PageHeader } from '@/components/page-header';
+import { TodayInView } from '@/components/today-in-view';
 import { StatIcon } from '@/components/ui';
 import { percent } from '@/lib/format';
 import { DEFAULT_RULES, type HistoryMark, type Target } from '@/lib/engine';
@@ -25,6 +27,16 @@ export default async function ProgressPage() {
       <PageHeader title="Progress">
         Consistency over the last {DEFAULT_RULES.consistencyWindowDays} Days: {percent(snapshot.consistency)}
       </PageHeader>
+      <section className="mb-5 px-4" aria-labelledby="journey-heading">
+        <h2 id="journey-heading" className="mb-2 px-1 font-semibold">
+          Journey
+        </h2>
+        {/* The map climbs upward with this week on top; it scrolls inside its own frame so the Habits below stay close. */}
+        <TodayInView className="max-h-[62dvh] overflow-y-auto overscroll-contain rounded-3xl shadow-sm">
+          <JourneyMap snapshot={snapshot} />
+        </TodayInView>
+      </section>
+      <h2 className="mb-2 px-5 font-semibold">Habits</h2>
       <ul className="space-y-3 px-4">
         {habits.map((h) => (
           <li key={h.habitId} className="rounded-3xl bg-white p-4 shadow-sm">

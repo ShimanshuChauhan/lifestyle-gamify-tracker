@@ -1,5 +1,6 @@
 // Record builder for engine tests: keeps fixtures short and in glossary terms.
 import { daysBetween, weekdayOf } from './days';
+import type { HabitAction } from './habit-actions';
 import type {
   CommitmentVersion,
   Day,
@@ -29,6 +30,7 @@ interface HabitOptions {
   target?: Target;
   difficulty?: Difficulty;
   stat?: Stat;
+  action?: HabitAction;
 }
 
 export function history() {
@@ -55,6 +57,7 @@ export function history() {
         target: o.target ?? daily,
         difficulty: o.difficulty ?? 'Medium',
         stat: o.stat ?? 'Mind',
+        action: o.action ?? 'generic',
         archived: false,
       });
       return b;

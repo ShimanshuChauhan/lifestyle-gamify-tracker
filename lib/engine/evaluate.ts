@@ -241,10 +241,8 @@ export function evaluate(records: Records, rules: Rules, now: Date, timezone: st
       const xp = rules.xpPerDifficulty[v.difficulty];
       const done = isCompleted(habitId, day);
       let week: DueHabit['week'];
-      if (v.target.kind === 'weekly') {
-        week = { done: completionsInWeek(habitId, weekStartOf(day)), times: v.target.times };
-        if (week.done >= week.times && !done) return [];
-      }
+      // A weekly Habit stays on the Day after its Target is met, so it can still be logged (ADR 0004).
+      if (v.target.kind === 'weekly') week = { done: completionsInWeek(habitId, weekStartOf(day)), times: v.target.times };
       return [
         {
           habitId,
@@ -252,6 +250,7 @@ export function evaluate(records: Records, rules: Rules, now: Date, timezone: st
           target: v.target,
           difficulty: v.difficulty,
           stat: v.stat,
+          action: v.action,
           completed: done,
           xp,
           coins: coinsFor(Math.floor(xp * rules.coinRatio)),
@@ -279,6 +278,7 @@ export function evaluate(records: Records, rules: Rules, now: Date, timezone: st
       target: latest.target,
       difficulty: latest.difficulty,
       stat: latest.stat,
+      action: latest.action,
       archived: latest.archived,
       consistency: share(periods.filter(countedInWindow)),
       streak: streakOf(periods),

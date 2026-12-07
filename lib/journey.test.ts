@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_RULES as rules, evaluate } from '@/lib/engine';
 import { TZ, at, history, weekly } from '@/lib/engine/testing';
-import { dayViewCount, mapWeeks, starsFor } from './journey';
+import { mapWeeks, starsFor } from './journey';
 
 // Sat 5 Dec 2026; that week runs Mon 30 Nov – Sun 6 Dec.
 const NOW = at('2026-12-05');
@@ -24,7 +24,7 @@ describe('Stars', () => {
     expect(days.find((d) => d.day === '2026-12-04')).toMatchObject({ done: 0, due: 1, stars: 0 });
   });
 
-  it('today’s live count follows the same rule, so the tray and the map agree', () => {
+  it('counts today on the map by the same rule, a weekly Habit only when done', () => {
     const records = history()
       .habit('read', { from: '2026-12-01' })
       .habit('steps', { from: '2026-12-01' })
@@ -32,7 +32,6 @@ describe('Stars', () => {
       .complete('read', '2026-12-05')
       .build();
     const s = evaluate(records, rules, NOW, TZ);
-    expect(dayViewCount(s.today)).toEqual({ done: 1, due: 2, stars: 1 });
     expect(s.today.day).toBe('2026-12-05');
     expect(mapWeeks(s).at(-1)!.days.find((d) => d.day === '2026-12-05')).toMatchObject({ done: 1, due: 2, stars: 1 });
   });

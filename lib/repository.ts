@@ -6,6 +6,7 @@ import type {
   CommitmentVersion,
   Day,
   Difficulty,
+  HabitAction,
   HabitVersion,
   Records,
   Stat,
@@ -37,6 +38,7 @@ export async function loadRecords(owner: Owner): Promise<Records> {
         target: h.targetKind === 'weekly' ? { kind: 'weekly', times: h.targetTimes ?? 1 } : { kind: 'daily' },
         difficulty: h.difficulty,
         stat: h.stat,
+        action: h.action,
         archived: h.archived,
       }),
     ),
@@ -82,6 +84,7 @@ export interface HabitFields {
   target: Target;
   difficulty: Difficulty;
   stat: Stat;
+  action: HabitAction;
   archived: boolean;
 }
 
@@ -96,6 +99,7 @@ export async function putHabitVersion(ownerId: string, habitId: string, effectiv
     targetTimes: f.target.kind === 'weekly' ? f.target.times : null,
     difficulty: f.difficulty,
     stat: f.stat,
+    action: f.action,
     archived: f.archived,
   };
   await getDb()

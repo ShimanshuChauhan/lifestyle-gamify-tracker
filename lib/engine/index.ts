@@ -1,5 +1,7 @@
 // The game engine: one pure module that works out all game state from raw records (ADR 0002).
 export * from './types';
+export { DEFAULT_HABIT_ACTION, HABIT_ACTIONS, habitActionLabel, isHabitAction } from './habit-actions';
+export type { HabitAction } from './habit-actions';
 export { DEFAULT_RULES } from './rules';
 export { evaluate, levelFor } from './evaluate';
 export { addDays, checkRestCap, dayOf, daysBetween, isLoggable, weekdayOf, weekStartOf } from './days';

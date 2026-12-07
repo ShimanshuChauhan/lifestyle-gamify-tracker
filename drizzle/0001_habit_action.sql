@@ -1,0 +1,1 @@
+ALTER TABLE "habit_versions" ADD COLUMN "action" text DEFAULT 'generic' NOT NULL;
