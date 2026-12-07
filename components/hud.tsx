@@ -1,51 +1,94 @@
 'use client';
-// The status bar on the home screen: Level, XP to the next Level, HP as hearts with the mood word, and Coins.
-import { Coins, Heart } from 'lucide-react';
+// The status bar on the home screen, styled as a JRPG party-status window: the Character's portrait with its Level
+// (it opens the Character sheet), the mood word, Coins, and thin HP and XP gauges with their numbers.
 import type { Snapshot } from '@/lib/engine';
-import { hpMood } from '@/lib/format';
+import { hpMood, moodOf } from '@/lib/format';
+import { PixelCoin, PixelPortrait } from './hud-sprites';
+
+const COLOR = {
+  ink: '#0b0f2e',
+  frame: '#e8ecff',
+  label: '#ffe066',
+  portraitBg: '#30242f',
+  portraitFrame: '#6d7bd1',
+  badgeText: '#2a1f2d',
+  coinText: '#ffe9a8',
+  alert: '#ff8a96',
+};
+
+const WINDOW_STYLE: React.CSSProperties = {
+  background: 'linear-gradient(180deg, #2b3a8c 0%, #1a2462 55%, #121a4a 100%)',
+  boxShadow: `0 0 0 2px ${COLOR.ink}, inset 0 0 0 2px ${COLOR.frame}, inset 0 0 0 3px ${COLOR.ink}`,
+  borderRadius: 4,
+};
+
+/** A gauge fills with a light top half and a darker bottom half, like the room's shaded pixel art. */
+type Shade = [light: string, dark: string];
+const HP_SHADE: Record<'ok' | 'low' | 'exhausted', Shade> = {
+  ok: ['#8ef08a', '#3fae4a'],
+  low: ['#ffc36b', '#d9822b'],
+  exhausted: ['#ff8a96', '#b23a48'],
+};
+const XP_SHADE: Shade = ['#9fd8ff', '#3d82d6'];
+
+const fmt = (n: number) => n.toLocaleString('en-US');
+
+function Gauge({ label, now, max, shade, meterLabel }: { label: string; now: number; max: number; shade: Shade; meterLabel: string }) {
+  const fill = max > 0 ? Math.min(1, now / max) : 0;
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-5 shrink-0 text-[11px] leading-none" style={{ color: COLOR.label }}>
+        {label}
+      </span>
+      <div className="h-[7px] min-w-0 flex-1 p-px" style={{ background: COLOR.ink }} role="meter" aria-label={meterLabel} aria-valuemin={0} aria-valuemax={max} aria-valuenow={now}>
+        <div className="bar-fill h-full" style={{ width: `${fill * 100}%`, background: `linear-gradient(180deg, ${shade[0]} 0 50%, ${shade[1]} 50% 100%)` }} />
+      </div>
+      <span className="w-[5.5rem] shrink-0 text-right text-[11px] tabular-nums leading-none text-white">
+        {fmt(now)}
+        <span className="text-white/55">/{fmt(max)}</span>
+      </span>
+    </div>
+  );
+}
 
 export function Hud({ snapshot, onCharacter }: { snapshot: Snapshot; onCharacter: () => void }) {
   const c = snapshot.character;
-  const hearts = 5;
-  const filled = (c.hp / c.hpMax) * hearts;
+  const mood = hpMood(c.hp, c.exhausted);
+  const moodKey = moodOf(c.hp, c.exhausted);
+  const hpShade = moodKey === 'exhausted' ? HP_SHADE.exhausted : moodKey === 'low' ? HP_SHADE.low : HP_SHADE.ok;
   return (
-    <header className="sticky top-0 z-20 flex items-center gap-2 bg-[#14532d]/90 px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] text-white backdrop-blur">
-      <button
-        onClick={onCharacter}
-        aria-label={`Level ${c.level}`}
-        className="font-game grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-b from-amber-300 to-orange-500 text-lg shadow-[0_3px_0_#9a3412] [text-shadow:0_2px_0_#9a3412]"
-      >
-        {c.level}
-      </button>
-      <div className="min-w-0 flex-1">
-        <div
-          className="h-3.5 overflow-hidden rounded-full bg-black/30 ring-2 ring-black/20"
-          role="meter"
-          aria-label="XP to next Level"
-          aria-valuemin={0}
-          aria-valuemax={c.progress.xpForNextLevel}
-          aria-valuenow={c.progress.xpIntoLevel}
-        >
-          <div className="bar-fill h-full rounded-full bg-gradient-to-b from-lime-300 to-green-500" style={{ width: `${(c.progress.xpIntoLevel / c.progress.xpForNextLevel) * 100}%` }} />
-        </div>
-        <div className="mt-1 flex items-center gap-0.5" role="meter" aria-label={`HP, ${hpMood(c.hp, c.exhausted)}`} aria-valuemin={0} aria-valuemax={c.hpMax} aria-valuenow={c.hp}>
-          {Array.from({ length: hearts }).map((_, i) => (
-            <span key={i} className="relative h-4 w-4" aria-hidden>
-              <Heart className="absolute h-4 w-4 fill-black/30 text-black/30" />
-              <span className="absolute inset-0 overflow-hidden" style={{ width: `${Math.max(0, Math.min(1, filled - i)) * 100}%` }}>
-                <Heart className="h-4 w-4 fill-rose-500 text-rose-600" />
-              </span>
+    <header className="font-pixel sticky top-0 z-20 px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+      <div className="flex items-stretch gap-2.5 p-2 text-white" style={WINDOW_STYLE}>
+        <button onClick={onCharacter} aria-label={`Level ${c.level}`} className="relative shrink-0 self-center active:translate-y-px">
+          <span className="block p-0.5" style={{ background: COLOR.portraitFrame, boxShadow: `0 0 0 2px ${COLOR.ink}, inset 0 0 0 1px ${COLOR.frame}` }}>
+            <span className="block" style={{ background: COLOR.portraitBg }}>
+              <PixelPortrait mood={moodKey} px={3} />
             </span>
-          ))}
-          <span className="ml-1 truncate text-[11px] font-bold text-white/80">
-            {hpMood(c.hp, c.exhausted)}
-            {c.exhausted ? ` · Coins halved · ${c.hpToRecover} HP to recover` : ''}
           </span>
+          <span className="absolute -bottom-1.5 -right-2 px-1 text-[10px] leading-[14px]" style={{ background: COLOR.label, color: COLOR.badgeText, boxShadow: `0 0 0 2px ${COLOR.ink}` }}>
+            Lv{c.level}
+          </span>
+        </button>
+
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+          <div className="flex items-baseline justify-between gap-2 leading-none">
+            <span className="truncate text-[12px]" style={c.exhausted ? { color: COLOR.alert } : undefined}>
+              {mood}
+            </span>
+            <span className="flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-[12px] tabular-nums" style={{ background: `${COLOR.ink}b3`, color: COLOR.coinText }} aria-label={`${c.coins} Coins`}>
+              <PixelCoin px={1.5} />
+              {fmt(c.coins)}
+            </span>
+          </div>
+          <Gauge label="HP" now={c.hp} max={c.hpMax} shade={hpShade} meterLabel={`HP, ${mood}`} />
+          <Gauge label="XP" now={c.progress.xpIntoLevel} max={c.progress.xpForNextLevel} shade={XP_SHADE} meterLabel="XP to next Level" />
+          {c.exhausted && (
+            <span className="text-[10px] leading-none" style={{ color: COLOR.alert }}>
+              Coins halved · {c.hpToRecover} HP to recover
+            </span>
+          )}
         </div>
       </div>
-      <span className="font-game flex items-center gap-1 rounded-full bg-black/25 px-2 py-1 text-sm" aria-label={`${c.coins} Coins`}>
-        <Coins className="h-4 w-4 text-yellow-300" aria-hidden /> {c.coins}
-      </span>
     </header>
   );
 }
