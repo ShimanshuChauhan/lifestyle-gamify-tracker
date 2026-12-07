@@ -1,8 +1,10 @@
 'use client';
 // The status bar on the home screen: Level, XP to the next Level, HP as hearts with the mood word, and Coins.
 import { Coins, Heart } from 'lucide-react';
+import { useState } from 'react';
 import type { Snapshot } from '@/lib/engine';
 import { hpMood } from '@/lib/format';
+import { CharacterSheet } from './character-sheet';
 
 export function Hud({ snapshot, onCharacter }: { snapshot: Snapshot; onCharacter: () => void }) {
   const c = snapshot.character;
@@ -47,5 +49,16 @@ export function Hud({ snapshot, onCharacter }: { snapshot: Snapshot; onCharacter
         <Coins className="h-4 w-4 text-yellow-300" aria-hidden /> {c.coins}
       </span>
     </header>
+  );
+}
+
+/** The status bar on its own page: the Level badge opens the Character sheet, as on the home screen. */
+export function StatusBar({ snapshot }: { snapshot: Snapshot }) {
+  const [sheet, setSheet] = useState(false);
+  return (
+    <>
+      <Hud snapshot={snapshot} onCharacter={() => setSheet(true)} />
+      {sheet && <CharacterSheet snapshot={snapshot} onClose={() => setSheet(false)} />}
+    </>
   );
 }
