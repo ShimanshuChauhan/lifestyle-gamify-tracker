@@ -1,8 +1,10 @@
 'use client';
 // The status bar on the home screen, styled as a JRPG party-status window: the Character's portrait with its Level
 // (it opens the Character sheet), the mood word, Coins, and thin HP and XP gauges with their numbers.
+import { useState } from 'react';
 import type { Snapshot } from '@/lib/engine';
 import { hpMood, moodOf } from '@/lib/format';
+import { CharacterSheet } from './character-sheet';
 import { PixelCoin, PixelPortrait } from './hud-sprites';
 
 const COLOR = {
@@ -90,5 +92,16 @@ export function Hud({ snapshot, onCharacter }: { snapshot: Snapshot; onCharacter
         </div>
       </div>
     </header>
+  );
+}
+
+/** The status bar on its own page: the portrait opens the Character sheet, as on the home screen. */
+export function StatusBar({ snapshot }: { snapshot: Snapshot }) {
+  const [sheet, setSheet] = useState(false);
+  return (
+    <>
+      <Hud snapshot={snapshot} onCharacter={() => setSheet(true)} />
+      {sheet && <CharacterSheet snapshot={snapshot} onClose={() => setSheet(false)} />}
+    </>
   );
 }

@@ -1,5 +1,6 @@
+import { StatusBar } from '@/components/hud';
 import { JourneyMap } from '@/components/journey';
-import { PageHeader } from '@/components/page-header';
+import { GLYPH, Glyph, PX } from '@/components/pixel';
 import { TodayInView } from '@/components/today-in-view';
 import { StatIcon } from '@/components/ui';
 import { percent } from '@/lib/format';
@@ -8,13 +9,15 @@ import { currentSnapshot } from '@/lib/snapshot';
 
 export const dynamic = 'force-dynamic';
 
-const MARK: Record<HistoryMark, { className: string; label: string }> = {
-  done: { className: 'bg-emerald-600', label: 'Done' },
-  missed: { className: 'bg-rose-300', label: 'Missed' },
-  open: { className: 'bg-white ring-1 ring-emerald-900/20', label: 'Still open' },
-  rest: { className: 'bg-sky-200', label: 'Rest' },
-  untracked: { className: 'bg-emerald-900/5', label: 'Not tracked' },
-  empty: { className: 'bg-emerald-900/10', label: 'No Completion' },
+// The heatmap's cells, in the room's palette. Days a Habit wasn't tracked stay visible as faint squares so the
+// grid always shows the whole window.
+const MARK: Record<HistoryMark, { bg: string; ring?: string; label: string }> = {
+  done: { bg: PX.green, label: 'Done' },
+  missed: { bg: PX.red, label: 'Missed' },
+  open: { bg: PX.cream, ring: PX.ink, label: 'Still open' },
+  rest: { bg: PX.sky, label: 'Rest' },
+  untracked: { bg: 'rgba(43,34,51,.06)', label: 'Not tracked' },
+  empty: { bg: 'rgba(43,34,51,.16)', label: 'No Completion' },
 };
 
 const targetLabel = (t: Target) => (t.kind === 'daily' ? 'Daily' : `${t.times}× per week`);
@@ -23,54 +26,71 @@ export default async function ProgressPage() {
   const { snapshot } = await currentSnapshot();
   const habits = snapshot.habits.filter((h) => !h.archived);
   return (
-    <div className="pb-28">
-      <PageHeader title="Progress">
-        Consistency over the last {DEFAULT_RULES.consistencyWindowDays} Days: {percent(snapshot.consistency)}
-      </PageHeader>
-      <section className="mb-5 px-4" aria-labelledby="journey-heading">
-        <h2 id="journey-heading" className="mb-2 px-1 font-semibold">
+    <>
+      {/* Fills a wide window beside the phone-width column, like the room; the page is positioned so it paints over it. */}
+      <div aria-hidden className="fixed inset-0" style={{ background: PX.bg }} />
+      <div className="font-pixel relative min-h-dvh pb-28 text-[#fff4d6]" style={{ background: PX.bg }}>
+      <StatusBar snapshot={snapshot} />
+      <header className="px-4 pt-4">
+        <h1 className="text-3xl leading-none">Progress</h1>
+        <p className="mt-1 text-sm text-[#fff4d6]/70">
+          {percent(snapshot.consistency)} of Targets met over the last {DEFAULT_RULES.consistencyWindowDays} Days
+        </p>
+      </header>
+
+      <section className="mt-3 px-4" aria-labelledby="journey-heading">
+        <h2 id="journey-heading" className="sr-only">
           Journey
         </h2>
         {/* The map climbs upward with this week on top; it scrolls inside its own frame so the Habits below stay close. */}
-        <TodayInView className="max-h-[62dvh] overflow-y-auto overscroll-contain rounded-3xl shadow-sm">
+        <TodayInView className="max-h-[58dvh] overflow-y-auto overscroll-contain border-[3px] border-[#2b2233] shadow-[4px_4px_0_#1c1520]">
           <JourneyMap snapshot={snapshot} />
         </TodayInView>
       </section>
-      <h2 className="mb-2 px-5 font-semibold">Habits</h2>
+
+      <h2 className="mb-2 mt-6 px-4 text-xl">Habits</h2>
       <ul className="space-y-3 px-4">
         {habits.map((h) => (
-          <li key={h.habitId} className="rounded-3xl bg-white p-4 shadow-sm">
+          <li key={h.habitId} className="border-2 border-[#2b2233] bg-[#fff4d6] p-3 text-[#2b2233] shadow-[4px_4px_0_#1c1520]">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 font-bold">
+                <div className="flex items-center gap-1.5 text-base">
                   <StatIcon stat={h.stat} />
                   <span className="truncate">{h.name}</span>
                 </div>
-                <div className="text-xs text-emerald-900/60">
+                <div className="text-[11px] text-[#2b2233]/60">
                   {targetLabel(h.target)} · {h.difficulty}
                 </div>
               </div>
               <div className="text-right">
-                <div className="font-cozy text-2xl font-semibold leading-none">{percent(h.consistency)}</div>
-                <div className="mt-1 text-xs text-emerald-900/60">🔥 Streak {h.streak}</div>
+                <div className="text-2xl leading-none">{percent(h.consistency)}</div>
+                <div className="mt-1 flex items-center justify-end gap-1 text-[11px]">
+                  <Glyph rows={GLYPH.flame} px={2} /> Streak {h.streak}
+                </div>
               </div>
             </div>
-            <div className="mt-3 grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1" aria-label={`Last ${DEFAULT_RULES.consistencyWindowDays} Days`}>
+            <div className="mt-3 grid grid-cols-[repeat(15,minmax(0,1fr))] gap-[3px]" aria-label={`Last ${DEFAULT_RULES.consistencyWindowDays} Days`}>
               {h.history.map(({ day, mark }) => (
-                <span key={day} title={`${day}: ${MARK[mark].label}`} className={`aspect-square rounded-[4px] ${MARK[mark].className}`} />
+                <span
+                  key={day}
+                  title={`${day}: ${MARK[mark].label}`}
+                  className="aspect-square"
+                  style={{ background: MARK[mark].bg, boxShadow: MARK[mark].ring ? `inset 0 0 0 1px ${MARK[mark].ring}` : undefined }}
+                />
               ))}
             </div>
           </li>
         ))}
-        {habits.length === 0 && <li className="px-2 text-sm text-emerald-900/60">No Habits yet. Add one in Manage.</li>}
+        {habits.length === 0 && <li className="text-sm text-[#fff4d6]/70">No Habits yet. Add one in Manage.</li>}
       </ul>
-      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 px-5 text-[11px] text-emerald-900/60">
+      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 px-4 text-[11px] text-[#fff4d6]/70">
         {(['done', 'missed', 'open', 'rest', 'empty'] as const).map((m) => (
           <li key={m} className="flex items-center gap-1">
-            <span className={`inline-block h-2.5 w-2.5 rounded-[3px] ${MARK[m].className}`} /> {MARK[m].label}
+            <span className="inline-block h-2.5 w-2.5" style={{ background: m === 'empty' ? 'rgba(255,244,214,.25)' : MARK[m].bg }} /> {MARK[m].label}
           </li>
         ))}
       </ul>
-    </div>
+      </div>
+    </>
   );
 }
