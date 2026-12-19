@@ -14,7 +14,11 @@ test('sign in, log a Habit by tapping its object in the room, undo it, find the 
   await page.goto('/');
   await characterXp('0 XP');
 
-  // The book on the desk is the reading Habit's object, and the object is the button.
+  // The clock bubble over the nightstand shows the owner's real local time.
+  const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
+  await expect(page.getByTestId('clock')).toHaveText(new RegExp(`^(${[0, 60_000].map((ms) => clock.format(new Date(Date.now() + ms))).join('|')})$`));
+
+  // The bookshelf is the reading Habit's object, and the object is the button.
   const book = page.getByRole('button', { name: 'Read 20 min', exact: true });
   await expect(book).toHaveAttribute('aria-pressed', 'false');
   await book.click();

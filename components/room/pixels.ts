@@ -1,5 +1,5 @@
-// What the room's art shares: the scene it draws, pixel primitives, a few sprites and the particles over the
-// Character. Everything is drawn in code on a small canvas that is scaled up with whole pixels; there are no images.
+// What the Character's art shares: the scene it is drawn in, pixel primitives, a few sprites and the particles over
+// the Character. The room itself is PNG layers (components/room/scene.ts); the Character is drawn in code.
 import type { HabitAction } from '@/lib/engine';
 import type { Mood } from '@/lib/format';
 import type { Lighting } from '@/lib/lighting';
@@ -30,12 +30,6 @@ export const DURATION: Record<Act, number> = { walk: 2400, treadmill: 2200, slee
 type Ctx = CanvasRenderingContext2D;
 export const O = '#2a1f2d'; // outline
 
-const PAL: Record<string, string> = {
-  o: O,
-  g: '#e09a48', G: '#b56f2c', n: '#5a3a22', N: '#3d2616',
-  l: '#5fae5a', L: '#3d8a48', k: '#c9744a', K: '#9a5232',
-};
-
 export const r = (c: Ctx, x: number, y: number, w: number, h: number, col: string) => {
   c.fillStyle = col;
   c.fillRect(Math.round(x), Math.round(y), w, h);
@@ -45,63 +39,6 @@ export const box = (c: Ctx, x: number, y: number, w: number, h: number, fill: st
   r(c, x, y, w, h, O);
   r(c, x + 1, y + 1, w - 2, h - 2, fill);
 };
-/** Draws a sprite written as rows of palette letters; '.' is transparent. */
-export function put(c: Ctx, rows: string[], x: number, y: number, flip = false) {
-  const x0 = Math.round(x);
-  const y0 = Math.round(y);
-  rows.forEach((row, j) => {
-    const n = row.length;
-    for (let i = 0; i < n; i++) {
-      const ch = row[flip ? n - 1 - i : i];
-      if (ch === '.') continue;
-      c.fillStyle = PAL[ch];
-      c.fillRect(x0 + i, y0 + j, 1, 1);
-    }
-  });
-}
-
-export const GUITAR = [
-  '....oooo....',
-  '...onnnno...',
-  '...onNNno...',
-  '....onno....',
-  '....onno....',
-  '....onno....',
-  '....onno....',
-  '....onno....',
-  '....onno....',
-  '....onno....',
-  '...oonnoo...',
-  '..ogggnnggo.',
-  '.ogggggggGGo',
-  '.oggoNNoggGo',
-  '.oggoNNoggGo',
-  '..oggggggGo.',
-  '.oggggggggGo',
-  'ogggggggggGo',
-  'oggnnnnnngGo',
-  'ogggggggGGGo',
-  '.oggggGGGGo.',
-  '..oooooooo..',
-];
-
-export const PLANT = [
-  '.....ll..l....',
-  '..l.lLl.lLl...',
-  '.lLllLllLLl.l.',
-  '.lLLlLlLLl.lLl',
-  '..lLLLLLLllLl.',
-  '.l.lLLLLLLLl..',
-  'lLllLLoLLLl...',
-  '.lLLLoooLl....',
-  '...oooooooo...',
-  '...okkkkkko...',
-  '...okkkkKKo...',
-  '....okkkKo....',
-  '....okkKKo....',
-  '....oooooo....',
-];
-
 /** A small glyph with a dark drop shadow, so particles read on any background. */
 function glyph(c: Ctx, rows: string[], x: number, y: number, col: string) {
   for (const [dx, dy, colour] of [[1, 1, O], [0, 0, col]] as const) {

@@ -1,26 +1,41 @@
 'use client';
-// The home screen (docs/adr/0004-room-home-screen.md): a pixel-art room where every Habit is an object, and the
-// object is the button. A tap records the Completion at once and the Character walks over and performs the Habit's
-// Action; a second tap removes it. Commitments are on the wall poster, yesterday is behind the wall calendar, and
-// Habits without an object of their own are notes on the wall board.
+// The home screen (docs/adr/0004-room-home-screen.md, laid out by docs/adr/0005-top-down-room.md): one top-down
+// pixel-art bedroom where every Habit is an object, and the object is the button. A tap records the Completion at
+// once and the Character walks over and performs the Habit's Action; a second tap removes it. Commitments are on the
+// wall poster, yesterday is behind the wall calendar, and Habits without an object of their own are notes on the
+// corkboard. The room is lit for the Time of Day, and Habits that aren't Due now are dimmed.
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { toggleBreak, toggleCompletion, type ActionResult } from '@/app/actions';
 import { DEFAULT_RULES, weekStartOf, type ApplicableCommitment, type Day, type DayView, type DueHabit, type Snapshot } from '@/lib/engine';
 import { moodOf } from '@/lib/format';
 import { lightingOf } from '@/lib/lighting';
-import { BOARD_PLACES, boardNotes, habitLabel, keptTimePick, OBJECT_ACTIONS, pickTime, type RoomHabit, openDailyHabits, roomAt, TIME_PICK_KEY, type TimePick } from '@/lib/room';
+import { habitLabel, keptTimePick, OBJECT_ACTIONS, pickTime, type ObjectAction, type RoomHabit, openDailyHabits, roomAt, TIME_PICK_KEY, type TimePick } from '@/lib/room';
+import { clockText, fitScale, H, IDLE, NIGHTSTAND, STAND, TARGETS, W, type Box, type Pt } from '@/lib/room-layout';
 import { CharacterSheet } from '../character-sheet';
 import { burst, buzz, chime } from '../fx';
 import { Hud } from '../hud';
 import { Menu, type TimeChoice } from '../menu';
 import { STAT_STYLE } from '../ui';
-import { draw, H, ROOM, route, W, type Pt, type Rect } from './iso';
-import { DURATION, type Act, type Scene } from './pixels';
+import { DURATION, type Act } from './pixels';
+import { characterBox, drawBackdrop, drawRoom, loadRoomArt, type RoomArt, type RoomFrame } from './scene';
 
 type Mode = 'today' | 'yesterday';
-/** CSS pixels per canvas pixel on the stage before it is fitted to the screen; overlays are laid out at this size. */
-const U = 3;
+/** CSS pixels per art pixel on the stage before it is fitted to the screen; overlays are laid out at this size. */
+const U = 2;
+
+/** Where the Character idles for a Time of Day. At Night it waits by the bed until it can lie in it (#13). */
+const home = (timeOfDay: 'morning' | 'day' | 'night'): Pt => (timeOfDay === 'night' ? STAND.sleep : IDLE[timeOfDay]);
+
+/** Where each object's name label hangs, in art pixels: under the object, or above it along the bottom wall. */
+const LABELS: Record<ObjectAction, { x: number; y: number; align: 'center' | 'right' }> = {
+  sleep: { x: 27, y: 144, align: 'center' },
+  read: { x: 177, y: 50, align: 'right' },
+  meditate: { x: 86, y: 200, align: 'center' },
+  guitar: { x: 177, y: 169, align: 'right' },
+  treadmill: { x: 134, y: 257, align: 'center' },
+  walk: { x: 68, y: 276, align: 'center' },
+};
 
 /** Flips a Habit's Completion on a Day, and its week's count on both Days when they share a week. */
 function flipCompletion(s: Snapshot, day: Day, habitId: string): Snapshot {
@@ -62,10 +77,7 @@ function useFit(area: React.RefObject<HTMLDivElement | null>) {
     const el = area.current;
     if (!el) return;
     const fit = () => {
-      const dpr = window.devicePixelRatio || 1;
-      const raw = Math.min((el.clientWidth * dpr) / W, (el.clientHeight * dpr) / H);
-      const k = raw >= 1 ? Math.floor(raw) : raw;
-      setScale(k / dpr / U);
+      setScale(fitScale(el.clientWidth, el.clientHeight, window.devicePixelRatio || 1) / U);
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -81,8 +93,14 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
   // The clock the lighting follows; it ticks each minute so a crossfade plays out while the room is open.
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(id);
+    // On the minute, so the clock bubble turns over with the owner's real clock.
+    let id: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      setNow(new Date());
+      id = setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50);
+    };
+    id = setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50);
+    return () => clearTimeout(id);
   }, []);
   // The Menu's time pick, kept on this device until the Day rolls over; read after mounting, as the server can't see it.
   const [pick, setPick] = useState<TimePick | null>(null);
@@ -109,22 +127,35 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
   const plan = roomAt(view, now, timezone, pick);
   // A pick from an earlier Day has lapsed, so the Menu shows Auto again.
   const timeChoice: TimeChoice = pick && plan.overridden ? pick.timeOfDay : 'auto';
-  const board = boardNotes(plan.notes);
-  const present: Scene['present'] = Object.fromEntries(OBJECT_ACTIONS.map((a) => [a, !!plan.objects[a]]));
-  const done: Scene['done'] = Object.fromEntries(OBJECT_ACTIONS.map((a) => [a, !!plan.objects[a]?.completed]));
   const yesterdayLeft = openDailyHabits(snapshot.yesterday);
   const showCalendar = yesterdayLeft > 0 || mode === 'yesterday';
   const c = snapshot.character;
-  const shownCommitments = view.commitments.length > BOARD_PLACES ? view.commitments.slice(0, BOARD_PLACES - 1) : view.commitments;
   const hasHabits = snapshot.habits.some((h) => !h.archived);
 
-  // ---------- the Character's animation, outside React: the canvas redraws every frame ----------
+  // ---------- the canvas, outside React: it redraws every frame ----------
   const canvas = useRef<HTMLCanvasElement>(null);
+  const backdrop = useRef<HTMLCanvasElement>(null);
   const charHit = useRef<HTMLButtonElement>(null);
-  const anim = useRef({ x: ROOM.home.x, y: ROOM.home.y, path: [] as Pt[], pending: null as Act | null, acting: null as Act | null, actStart: 0, last: 0 });
-  const scene = { light: lightingOf(plan), present, done, calendar: showCalendar, poster: view.commitments.length > 0, board: plan.notes.length, mood: moodOf(c.hp, c.exhausted) };
-  const live = useRef(scene);
-  live.current = scene;
+  const [art, setArt] = useState<RoomArt | null>(null);
+  useEffect(() => {
+    loadRoomArt().then(setArt, (e: Error) => setError(e.message));
+  }, []);
+  const rest = home(plan.timeOfDay);
+  const anim = useRef({ x: rest.x, y: rest.y, path: [] as Pt[], pending: null as Act | null, acting: null as Act | null, actStart: 0, last: 0 });
+  const mark = (h: RoomHabit) => ({ dueNow: h.dueNow, done: h.completed });
+  const frame: Omit<RoomFrame, 't' | 'char'> & { home: Pt } = {
+    art,
+    light: lightingOf(plan),
+    objects: Object.fromEntries(OBJECT_ACTIONS.flatMap((a) => (plan.objects[a] ? [[a, mark(plan.objects[a])]] : []))),
+    notes: plan.notes.map(mark),
+    calendar: showCalendar,
+    poster: view.commitments.length > 0,
+    yesterday: mode === 'yesterday',
+    mood: moodOf(c.hp, c.exhausted),
+    home: rest,
+  };
+  const live = useRef(frame);
+  live.current = frame;
 
   const paint = (now: number) => {
     const ctx = canvas.current?.getContext('2d');
@@ -133,20 +164,18 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
     const l = live.current;
     const dt = Math.max(0, Math.min(50, now - a.last)); // the first frame can report a time before the effect started
     a.last = now;
+    if (a.acting && now - a.actStart > DURATION[a.acting]) a.acting = null;
+    // Idle and away from home (after an Action, or when the Time of Day changed): walk back.
+    if (!a.acting && !a.pending && !a.path.length && (a.x !== l.home.x || a.y !== l.home.y)) a.path = [l.home];
     let moving = false;
-    if (a.acting) {
-      if (now - a.actStart > DURATION[a.acting]) {
-        a.acting = null;
-        a.path = route({ x: a.x, y: a.y }, ROOM.home, l.present);
-      }
-    } else if (a.path.length) {
-      // Walk the waypoints in order; a warp waypoint is a jump (the stairs).
+    if (!a.acting && a.path.length) {
+      // Furniture is laid out so every place can be reached in a straight line (lib/room-layout.test.ts).
       const next = a.path[0];
       const dx = next.x - a.x;
       const dy = next.y - a.y;
       const dist = Math.hypot(dx, dy);
-      const step = (dt / 1000) * 110;
-      if (!next.warp && dist > step && dist > 0) {
+      const step = (dt / 1000) * 70;
+      if (dist > step && dist > 0) {
         a.x += (dx / dist) * step;
         a.y += (dy / dist) * step;
       } else {
@@ -161,15 +190,22 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
       a.pending = null;
       a.actStart = now;
     }
-    draw(ctx, { ...l, t: now, char: { x: a.x, y: a.y, moving, acting: a.acting, actT: a.acting ? now - a.actStart : 0 } });
+    drawRoom(ctx, { ...l, t: now, char: { x: a.x, y: a.y, moving, acting: a.acting, actT: a.acting ? now - a.actStart : 0 } });
     // What the Character is doing, for tests and screenshots to wait on.
     ctx.canvas.dataset.act = a.acting ?? (moving ? 'moving' : 'idle');
-    // The Character is a button too; it follows the Character, and lies wide when Exhausted.
     const b = charHit.current;
     if (b) {
-      const lying = !a.acting && !moving && l.mood === 'exhausted';
-      const [w, h] = lying ? [34, 14] : ROOM.charBox;
-      Object.assign(b.style, { left: `${(a.x - (lying ? 26 : w / 2)) * U}px`, top: `${(a.y - h + (lying ? 4 : 0)) * U}px`, width: `${w * U}px`, height: `${h * U}px` });
+      const box = characterBox(a.x, a.y);
+      Object.assign(b.style, { left: `${box.x * U}px`, top: `${box.y * U}px`, width: `${box.w * U}px`, height: `${box.h * U}px` });
+    }
+    // The night sky behind the room on a wide screen, drawn at a quarter of the window's size and scaled up.
+    const bd = backdrop.current;
+    const bc = bd?.getContext('2d');
+    if (bd && bc) {
+      const bw = Math.ceil(window.innerWidth / 4);
+      const bh = Math.ceil(window.innerHeight / 4);
+      if (bd.width !== bw || bd.height !== bh) Object.assign(bd, { width: bw, height: bh });
+      drawBackdrop(bc, bw, bh, now);
     }
   };
   const paintRef = useRef(paint);
@@ -195,7 +231,7 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
     if (reduced) return;
     const a = anim.current;
     a.acting = null;
-    a.path = act === 'slump' ? [] : route({ x: a.x, y: a.y }, ROOM.spot[act], present);
+    a.path = act === 'slump' ? [] : [STAND[act]];
     a.pending = act;
   };
   /** Stops an Action whose Completion was just removed, and sends the Character home. */
@@ -204,7 +240,7 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
     if (a.acting !== act && a.pending !== act) return;
     a.acting = null;
     a.pending = null;
-    a.path = route({ x: a.x, y: a.y }, ROOM.home, present);
+    a.path = [];
   };
 
   // ---------- logging ----------
@@ -282,14 +318,13 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
   }
 
   // ---------- layout helpers, in canvas pixels ----------
-  const box = ([x, y, w, h]: Rect): React.CSSProperties => ({ left: x * U, top: y * U, width: w * U, height: h * U });
-  const at = ([x, y]: [number, number]): React.CSSProperties => ({ left: x * U, top: y * U });
-  const wall = (r: Rect): React.CSSProperties => ({ ...box(r), transform: ROOM.wallSkew, transformOrigin: 'top left' });
+  const box = ({ x, y, w, h }: Box): React.CSSProperties => ({ left: x * U, top: y * U, width: w * U, height: h * U });
+  const at = (x: number, y: number): React.CSSProperties => ({ left: x * U, top: y * U });
 
   return (
-    <div className="flex h-dvh flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))]" style={{ background: ROOM.bg }}>
-      {/* Fills a wide window beside the phone-width column; later positioned elements paint over it. */}
-      <div aria-hidden className="fixed inset-0" style={{ background: ROOM.bg }} />
+    <div className="flex h-dvh flex-col bg-[#0b0d22] pb-[calc(3.5rem+env(safe-area-inset-bottom))]">
+      {/* A pixel night sky fills a wide window around the room; later positioned elements paint over it. */}
+      <canvas ref={backdrop} aria-hidden className="pixelated fixed inset-0 h-full w-full" />
       <Hud snapshot={snapshot} onCharacter={() => setSheet(true)} onMenu={() => setMenu(true)} menuOpen={menu} />
 
       <div ref={area} className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
@@ -297,52 +332,43 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
           <div className="font-pixel absolute left-0 top-0 select-none" style={{ width: W * U, height: H * U, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
             <canvas ref={canvas} width={W} height={H} className="pixelated absolute inset-0 h-full w-full" aria-hidden />
 
+            {/* The clock bubble over the nightstand: always the owner's real time, whatever the Menu's TIME says. */}
+            <div
+              data-testid="clock"
+              className="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap bg-[#f3ead2] px-1 py-px text-[11px] leading-tight text-[#0b0d22] shadow-[0_0_0_2px_#0b0d22]"
+              style={at(NIGHTSTAND.x + NIGHTSTAND.w / 2, NIGHTSTAND.y - 15)}
+            >
+              {clockText(now, timezone)}
+              <span aria-hidden className="absolute left-1/2 top-full h-1.5 w-1.5 -translate-x-1/2 bg-[#f3ead2] [clip-path:polygon(0_0,100%_0,50%_100%)]" />
+            </div>
+
             {OBJECT_ACTIONS.map((action) => {
               const h = plan.objects[action];
               if (!h) return null;
-              const t = ROOM.target[action];
-              return <HabitObject key={h.habitId} habit={h} hit={box(t.hit)} label={at(t.label)} onTap={tapHabit} />;
+              return <HabitObject key={h.habitId} habit={h} hit={box(TARGETS[action])} label={LABELS[action]} onTap={tapHabit} />;
             })}
 
-            {view.commitments.length > 0 && (
-              <div className="absolute flex flex-col gap-px overflow-hidden px-1.5 pt-1 text-[#2b2233]" style={wall(ROOM.poster)}>
-                <span className="text-center text-[10px] leading-none tracking-widest text-[#b23a48]">I KEEP</span>
-                {shownCommitments.map((cm) => (
-                  <PosterLine key={cm.commitmentId} commitment={cm} onTap={tapCommitment} />
-                ))}
-                {shownCommitments.length < view.commitments.length && (
-                  <button onClick={() => setList('commitments')} className="min-h-4 text-left text-[11px] leading-tight underline">
-                    +{view.commitments.length - shownCommitments.length} more
-                  </button>
-                )}
-              </div>
+            {plan.notes.length > 0 && (
+              <button
+                onClick={() => setList('notes')}
+                aria-label={`Notes board, ${plan.notes.length} ${plan.notes.length === 1 ? 'Habit' : 'Habits'}`}
+                className="absolute cursor-pointer active:bg-white/10"
+                style={box(TARGETS.board)}
+              />
             )}
 
-            {board.shown.length > 0 && (
-              <div className="absolute flex flex-col gap-0.5 p-1" style={wall(ROOM.board)}>
-                {board.shown.map((h) => (
-                  <Note key={h.habitId} habit={h} onTap={tapHabit} />
-                ))}
-                {board.more.length > 0 && (
-                  <button
-                    onClick={() => setList('notes')}
-                    aria-label={`${board.more.length} more Habits on the board`}
-                    className="min-h-0 flex-1 border border-[#2b2233] bg-[#fff4d6] px-1 text-left text-[11px] leading-none text-[#2b2233] shadow-[1px_1px_0_#2b2233]"
-                  >
-                    +{board.more.length} more
-                  </button>
-                )}
-              </div>
+            {view.commitments.length > 0 && (
+              <button onClick={() => setList('commitments')} aria-label={`Commitments poster, ${view.commitments.length} today`} className="absolute cursor-pointer active:bg-white/10" style={box(TARGETS.poster)} />
             )}
 
             {showCalendar && (
               <>
-                <button onClick={switchDay} aria-label={mode === 'today' ? `Log yesterday: ${yesterdayLeft} left` : 'Back to today'} className="absolute" style={box(ROOM.calendar.hit)} />
+                <button onClick={switchDay} aria-label={mode === 'today' ? `Log yesterday: ${yesterdayLeft} left` : 'Back to today'} className="absolute" style={box(TARGETS.calendar)} />
                 <span
                   aria-hidden
                   onClick={switchDay}
                   className="absolute -translate-x-1/2 cursor-pointer whitespace-nowrap border border-black/30 bg-[#d1495b] px-1 py-px text-[10px] leading-tight text-white"
-                  style={at(ROOM.calendar.label)}
+                  style={at(TARGETS.calendar.x + TARGETS.calendar.w / 2, TARGETS.calendar.y + TARGETS.calendar.h + 1)}
                 >
                   {mode === 'today' ? `${yesterdayLeft} left` : '← today'}
                 </span>
@@ -351,7 +377,7 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
 
             <button ref={charHit} onClick={() => setSheet(true)} aria-label="Open Character" className="absolute" />
 
-            <div className="pointer-events-none absolute inset-x-0 top-1 flex flex-col items-center gap-1">
+            <div className="pointer-events-none absolute inset-x-0 top-[100px] flex flex-col items-center gap-1">
               {mode === 'yesterday' && <span className="bg-[#2b2233] px-2 py-0.5 text-xs text-[#fff4d6]">Yesterday</span>}
               {view.rest && <span className="bg-sky-200 px-2 py-0.5 text-[11px] text-sky-900">Resting: no penalties on this Day</span>}
             </div>
@@ -398,7 +424,7 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
       {list && (
         <ListSheet title={list === 'notes' ? 'On the board' : 'I keep'} onClose={() => setList(null)}>
           {list === 'notes'
-            ? board.more.map((h) => (
+            ? plan.notes.map((h) => (
                 <li key={h.habitId}>
                   <button
                     onClick={(e) => (setList(null), tapHabit(h, e.currentTarget))}
@@ -441,20 +467,17 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
 }
 
 const chip = (done: boolean, dim: boolean) =>
-  `absolute max-w-[150px] -translate-x-1/2 cursor-pointer truncate whitespace-nowrap border px-1 py-px text-[10px] leading-tight ${done ? 'border-lime-200/60 bg-[#2f7d3b] text-white' : 'border-[#fff4d6]/40 bg-[#2b2233]/90 text-[#fff4d6]'} ${dim ? 'opacity-50' : ''}`;
+  `absolute max-w-[110px] cursor-pointer truncate whitespace-nowrap border px-1 py-px text-[10px] leading-tight ${done ? 'border-lime-200/60 bg-[#2f7d3b] text-white' : 'border-[#fff4d6]/40 bg-[#2b2233]/90 text-[#fff4d6]'} ${dim ? 'opacity-50' : ''}`;
 
-/** A Habit not Due now is drawn dimmed, one Due now glows; a done Habit keeps its ✓ look either way. */
+/** A Habit not Due now is dimmed (the canvas dims its object and outlines the Due-now ones); done keeps its ✓ look. */
 const dimmed = (h: RoomHabit) => !h.dueNow && !h.completed;
-const glowing = (h: RoomHabit) => h.dueNow && !h.completed;
-const GLOW = 'shadow-[0_0_6px_2px_rgba(253,224,71,0.55)]';
 
 /** Due now, for screen readers and tests: an accessible description, and a data attribute to select on. */
 const dueNowProps = (h: RoomHabit) => ({ 'aria-description': h.dueNow ? 'Due now' : 'Not due now', 'data-due-now': h.dueNow });
 
 /** An object in the room: the button is the object, and its name label can be tapped too. */
-function HabitObject({ habit: h, hit, label, onTap }: { habit: RoomHabit; hit: React.CSSProperties; label: React.CSSProperties; onTap: (h: DueHabit, el: Element | null) => void }) {
+function HabitObject({ habit: h, hit, label, onTap }: { habit: RoomHabit; hit: React.CSSProperties; label: { x: number; y: number; align: 'center' | 'right' }; onTap: (h: DueHabit, el: Element | null) => void }) {
   const ref = useRef<HTMLButtonElement>(null);
-  const look = dimmed(h) ? 'bg-[#0b0d1a]/45' : glowing(h) ? `rounded-sm ${GLOW}` : '';
   return (
     <>
       <button
@@ -463,42 +486,18 @@ function HabitObject({ habit: h, hit, label, onTap }: { habit: RoomHabit; hit: R
         aria-pressed={h.completed}
         aria-label={h.name}
         {...dueNowProps(h)}
-        className={`absolute cursor-pointer active:bg-white/10 ${look}`}
+        className="absolute cursor-pointer active:bg-white/10"
         style={hit}
       />
-      <span aria-hidden onClick={() => onTap(h, ref.current)} className={chip(h.completed, dimmed(h))} style={label}>
+      <span
+        aria-hidden
+        onClick={() => onTap(h, ref.current)}
+        className={`${chip(h.completed, dimmed(h))} ${label.align === 'right' ? '-translate-x-full' : '-translate-x-1/2'}`}
+        style={{ left: label.x * U, top: label.y * U }}
+      >
         {habitLabel(h)}
       </span>
     </>
-  );
-}
-
-/** A note on the wall board: a Habit with no object of its own. */
-function Note({ habit: h, onTap }: { habit: RoomHabit; onTap: (h: DueHabit, el: Element | null) => void }) {
-  const look = dimmed(h) ? 'opacity-50 shadow-[1px_1px_0_#2b2233]' : glowing(h) ? GLOW : 'shadow-[1px_1px_0_#2b2233]';
-  return (
-    <button
-      onClick={(e) => onTap(h, e.currentTarget)}
-      aria-pressed={h.completed}
-      aria-label={h.name}
-      {...dueNowProps(h)}
-      className={`min-h-0 flex-1 truncate border border-[#2b2233] px-1 text-left text-[11px] leading-none text-[#2b2233] ${look} ${h.completed ? 'bg-[#b9e4a8]' : 'bg-[#ffe066]'}`}
-    >
-      {habitLabel(h)}
-    </button>
-  );
-}
-
-function PosterLine({ commitment: cm, onTap }: { commitment: ApplicableCommitment; onTap: (cm: ApplicableCommitment) => void }) {
-  return (
-    <button
-      onClick={() => onTap(cm)}
-      aria-pressed={cm.broken}
-      aria-label={`${cm.name}, ${cm.broken ? 'broken, tap to undo' : 'kept, tap if broken'}`}
-      className={`min-h-4 truncate text-left text-[11px] leading-tight ${cm.broken ? 'text-[#d1495b] line-through' : ''}`}
-    >
-      {cm.broken ? '✗' : '•'} {cm.name}
-    </button>
   );
 }
 
