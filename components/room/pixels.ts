@@ -2,6 +2,7 @@
 // Character. Everything is drawn in code on a small canvas that is scaled up with whole pixels; there are no images.
 import type { HabitAction } from '@/lib/engine';
 import type { Mood } from '@/lib/format';
+import type { Lighting } from '@/lib/lighting';
 import type { ObjectAction } from '@/lib/room';
 
 /** What the Character is doing: a Habit's Action, or slumping after a broken Commitment. */
@@ -9,8 +10,8 @@ export type Act = HabitAction | 'slump';
 
 export type Scene = {
   t: number;
-  /** Yesterday is shown as evening. */
-  evening: boolean;
+  /** How the room is lit for the Time of Day it shows. */
+  light: Lighting;
   /** Objects drawn in the room: only those with a Habit. Decorative furniture is always drawn. */
   present: Partial<Record<ObjectAction, boolean>>;
   /** Objects whose Habit is done on the Day shown. */
@@ -151,7 +152,7 @@ export function effects(c: Ctx, s: Scene, pillow: [number, number], doorway: [nu
   if (acting === 'walk' && actT > 350 && actT < 1900) {
     // footsteps fading out past the doorway
     const n = Math.floor((actT - 350) / 250) % 4;
-    for (let i = 0; i <= n; i++) r(c, doorway[0] - 1 + (i % 2) * 3, doorway[1] + 2 - i * 3, 2, 1, s.evening ? '#b8b8c8' : '#8a7a66');
+    for (let i = 0; i <= n; i++) r(c, doorway[0] - 1 + (i % 2) * 3, doorway[1] + 2 - i * 3, 2, 1, s.light.lamp > 0.5 ? '#b8b8c8' : '#8a7a66');
   }
   if (!acting && !s.char.moving && s.mood === 'exhausted') {
     const n = Math.floor(s.t / 500) % 4;
