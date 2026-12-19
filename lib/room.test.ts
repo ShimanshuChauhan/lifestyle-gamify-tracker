@@ -98,7 +98,62 @@ describe('The room at a time', () => {
     expect(room.blend).toBeCloseTo(blend);
   });
 
-  it('places objects and board notes as the plan does, every Habit Due now until Habits have a Time of Day', () => {
+  it('makes a Habit Due now when its Time of Day is the one the room shows, and dims it otherwise', () => {
+    const records = history()
+      .habit('run', { from: '2026-12-01', name: 'Run', action: 'walk', timeOfDay: 'morning' })
+      .habit('read', { from: '2026-12-01', name: 'Read', action: 'read', timeOfDay: 'night' })
+      .build();
+    const roomAtTime = (time: string) => {
+      const now = at('2026-12-05', time);
+      return roomAt(evaluate(records, rules, now, TZ).today, now, TZ, null);
+    };
+    expect(roomAtTime('08:00').objects).toMatchObject({ walk: { dueNow: true }, read: { dueNow: false } });
+    expect(roomAtTime('21:00').objects).toMatchObject({ walk: { dueNow: false }, read: { dueNow: true } });
+    expect(roomAtTime('14:00').objects).toMatchObject({ walk: { dueNow: false }, read: { dueNow: false } });
+  });
+
+  it('makes Habits Due now by the time pick when one is in force', () => {
+    const records = history().habit('read', { from: '2026-12-01', name: 'Read', action: 'read', timeOfDay: 'night' }).build();
+    const now = at('2026-12-05', '08:00');
+    const room = roomAt(evaluate(records, rules, now, TZ).today, now, TZ, pickTime('night', now, TZ));
+    expect(room.objects.read?.dueNow).toBe(true);
+  });
+
+  it('gives board notes the same Due now rule as objects', () => {
+    const records = history()
+      .habit('call', { from: '2026-12-01', name: 'Call home', timeOfDay: 'night' })
+      .habit('plan', { from: '2026-12-01', name: 'Plan the day', timeOfDay: 'morning' })
+      .habit('water', { from: '2026-12-01', name: 'Water plants' })
+      .build();
+    const now = at('2026-12-05', '08:00');
+    expect(roomAt(evaluate(records, rules, now, TZ).today, now, TZ, null).notes).toMatchObject([
+      { name: 'Call home', dueNow: false },
+      { name: 'Plan the day', dueNow: true },
+      { name: 'Water plants', dueNow: true },
+    ]);
+  });
+
+  it('applies a change of Time of Day only from its effective date', () => {
+    const records = history()
+      .habit('read', { from: '2026-12-01', name: 'Read', action: 'read', timeOfDay: 'night' })
+      .editHabit('read', '2026-12-05', { timeOfDay: 'morning' })
+      .build();
+    const now = at('2026-12-05', '08:00');
+    const view = evaluate(records, rules, now, TZ);
+    expect(view.yesterday.habits[0].timeOfDay).toBe('night');
+    expect(view.today.habits[0].timeOfDay).toBe('morning');
+    expect(roomAt(view.today, now, TZ, null).objects.read?.dueNow).toBe(true);
+  });
+
+  it('keeps the tick on a done Habit that is not Due now', () => {
+    const records = history().habit('read', { from: '2026-12-01', name: 'Read', action: 'read', timeOfDay: 'night' }).complete('read', '2026-12-05').build();
+    const now = at('2026-12-05', '08:00');
+    const read = roomAt(evaluate(records, rules, now, TZ).today, now, TZ, null).objects.read!;
+    expect(read.dueNow).toBe(false);
+    expect(habitLabel(read)).toBe('✓ Read');
+  });
+
+  it('places objects and board notes as the plan does, an Anytime Habit always Due now', () => {
     const records = history()
       .habit('novel', { from: '2026-12-01', name: 'Novel', action: 'read' })
       .habit('call', { from: '2026-12-01', name: 'Call home', action: 'generic' })
@@ -111,9 +166,13 @@ describe('The room at a time', () => {
   });
 
   it('shows yesterday at Night, with nothing dimmed', () => {
+    const records = history()
+      .habit('read', { from: '2026-12-01', name: 'Read', action: 'read', timeOfDay: 'morning' })
+      .habit('plan', { from: '2026-12-01', name: 'Plan', timeOfDay: 'day' })
+      .build();
     const now = at('2026-12-05', '11:10');
     const room = roomAt(evaluate(records, rules, now, TZ).yesterday, now, TZ, null);
-    expect(room).toMatchObject({ timeOfDay: 'night', blend: 1, objects: { read: { dueNow: true } } });
+    expect(room).toMatchObject({ timeOfDay: 'night', blend: 1, objects: { read: { dueNow: true } }, notes: [{ dueNow: true }] });
   });
 
   it('shows a manual time pick instead of the clock, at once and with no crossfade', () => {

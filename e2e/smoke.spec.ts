@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { E2E_EMAIL } from '../playwright.config';
 
-test('sign in, log a Habit by tapping its object in the room, undo it, and find the journey map on Progress', async ({ page }) => {
+test('sign in, log a Habit by tapping its object in the room, undo it, find the journey map on Progress, and give it a Time of Day', async ({ page }) => {
   const login = await page.request.post('/api/test-login', { data: { email: E2E_EMAIL, timezone: 'Asia/Kolkata' } });
   expect(login.ok()).toBe(true);
 
@@ -45,4 +45,30 @@ test('sign in, log a Habit by tapping its object in the room, undo it, and find 
     await page.getByRole('link', { name: link }).click();
     await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
   }
+
+  // Give the reading Habit a Time of Day other than now in Manage: its object is dimmed, yet can still be logged.
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date()));
+  const now = hour >= 4 && hour < 11 ? 'Morning' : hour >= 11 && hour < 18 ? 'Day' : 'Night';
+  const other = now === 'Night' ? 'Morning' : 'Night';
+  const setTimeOfDay = async (timeOfDay: string) => {
+    await page.getByRole('link', { name: 'Manage' }).click();
+    const habit = page.getByRole('listitem').filter({ hasText: 'Read 20 min' });
+    await habit.getByText('Read 20 min').click();
+    await habit.getByLabel('Time of Day').selectOption({ label: timeOfDay });
+    await habit.getByRole('button', { name: 'Save changes' }).click();
+    await expect(habit.getByRole('button', { name: 'Save changes' })).toBeEnabled();
+    await page.getByRole('link', { name: 'Room' }).click();
+  };
+
+  await setTimeOfDay(other);
+  await expect(book).toHaveAccessibleDescription('Not due now');
+  await expect(book).toHaveAttribute('data-due-now', 'false');
+  await book.click();
+  await expect(book).toHaveAttribute('aria-pressed', 'true');
+  await book.click();
+  await expect(book).toHaveAttribute('aria-pressed', 'false');
+
+  await setTimeOfDay(now);
+  await expect(book).toHaveAccessibleDescription('Due now');
+  await expect(book).toHaveAttribute('data-due-now', 'true');
 });

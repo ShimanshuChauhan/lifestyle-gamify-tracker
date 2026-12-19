@@ -32,7 +32,7 @@ function place<H extends DueHabit>(habits: H[]): RoomPlan<H> {
 export const BOARD_PLACES = 3;
 
 /** The notes drawn on the board, and how many go behind a "+N" note. */
-export function boardNotes(notes: DueHabit[]): { shown: DueHabit[]; more: DueHabit[] } {
+export function boardNotes<H extends DueHabit>(notes: H[]): { shown: H[]; more: H[] } {
   if (notes.length <= BOARD_PLACES) return { shown: notes, more: [] };
   return { shown: notes.slice(0, BOARD_PLACES - 1), more: notes.slice(BOARD_PLACES - 1) };
 }
@@ -85,9 +85,10 @@ export interface RoomAt extends RoomPlan<RoomHabit> {
 export function roomAt(view: DayView, now: Date, timezone: string, pick: TimePick | null): RoomAt {
   const today = dayOf(now, timezone);
   const overridden = pick?.day === today;
-  const lit = view.day !== today ? still('night') : overridden ? still(pick.timeOfDay) : byClock(minutesIntoDay(now, timezone));
-  // Until Habits have a Time of Day, every Habit fits every Time of Day.
-  return { ...lit, overridden, ...place(view.habits.map((h) => ({ ...h, dueNow: true }))) };
+  const yesterday = view.day !== today;
+  const lit = yesterday ? still('night') : overridden ? still(pick.timeOfDay) : byClock(minutesIntoDay(now, timezone));
+  const dueNow = (h: DueHabit) => yesterday || h.timeOfDay === 'anytime' || h.timeOfDay === lit.timeOfDay;
+  return { ...lit, overridden, ...place(view.habits.map((h) => ({ ...h, dueNow: dueNow(h) }))) };
 }
 
 const still = (timeOfDay: TimeOfDay) => ({ timeOfDay, from: timeOfDay, blend: 1 });

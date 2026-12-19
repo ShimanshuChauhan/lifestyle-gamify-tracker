@@ -7,6 +7,7 @@ import type {
   Day,
   Difficulty,
   HabitAction,
+  HabitTime,
   HabitVersion,
   Records,
   Stat,
@@ -39,6 +40,7 @@ export async function loadRecords(owner: Owner): Promise<Records> {
         difficulty: h.difficulty,
         stat: h.stat,
         action: h.action,
+        timeOfDay: h.timeOfDay,
         archived: h.archived,
       }),
     ),
@@ -85,6 +87,7 @@ export interface HabitFields {
   difficulty: Difficulty;
   stat: Stat;
   action: HabitAction;
+  timeOfDay: HabitTime;
   archived: boolean;
 }
 
@@ -100,6 +103,7 @@ export async function putHabitVersion(ownerId: string, habitId: string, effectiv
     difficulty: f.difficulty,
     stat: f.stat,
     action: f.action,
+    timeOfDay: f.timeOfDay,
     archived: f.archived,
   };
   await getDb()

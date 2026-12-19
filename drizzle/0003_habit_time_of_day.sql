@@ -1,0 +1,1 @@
+ALTER TABLE "habit_versions" ADD COLUMN "time_of_day" text DEFAULT 'anytime' NOT NULL;

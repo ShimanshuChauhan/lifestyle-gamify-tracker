@@ -22,6 +22,14 @@ _Avoid_: Weight, effort, priority
 What the **Character** is seen doing in the room when a **Habit** is done; every Habit has exactly one, picked from a fixed list (walk, treadmill, sleep, meditate, read, guitar), with a generic one for Habits that fit nothing else.
 _Avoid_: Activity, animation, type, category
 
+**Time of Day**:
+The part of a **Day** the room is lit for: Morning from 4:00am, Day from 11:00am and Night from 6:00pm, in your timezone. A **Habit** also has a Time of Day, one of these three or Anytime, saying when it is meant to be done; it defaults to Anytime, and a change applies from the Day it is made.
+_Avoid_: Period, slot, part of day
+
+**Due now**:
+Whether a **Habit** fits the **Time of Day** the room shows: its Time of Day matches, or it is Anytime. Due now Habits glow in the room and the rest are dimmed, but every Habit can still be logged; in the yesterday view every Habit is Due now.
+_Avoid_: Active, current, scheduled
+
 **Completion**:
 The record that a **Habit** was done on a given **Day**; a Habit has at most one Completion per Day.
 _Avoid_: Check-in, log, tick, entry

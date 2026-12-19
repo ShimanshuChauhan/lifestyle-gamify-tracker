@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'rea
 import { toggleBreak, toggleCompletion, type ActionResult } from '@/app/actions';
 import { DEFAULT_RULES, weekStartOf, type ApplicableCommitment, type Day, type DayView, type DueHabit, type Snapshot } from '@/lib/engine';
 import { moodOf } from '@/lib/format';
-import { BOARD_PLACES, boardNotes, habitLabel, OBJECT_ACTIONS, openDailyHabits, roomAt, type ObjectAction } from '@/lib/room';
+import { BOARD_PLACES, boardNotes, habitLabel, OBJECT_ACTIONS, type RoomHabit, openDailyHabits, roomAt, type ObjectAction } from '@/lib/room';
 import { CharacterSheet } from '../character-sheet';
 import { burst, buzz, chime } from '../fx';
 import { Hud } from '../hud';
@@ -379,7 +379,8 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
                     onClick={(e) => (setList(null), tapHabit(h, e.currentTarget))}
                     aria-pressed={h.completed}
                     aria-label={h.name}
-                    className={`w-full border-2 border-[#2b2233] px-3 py-2.5 text-left ${h.completed ? 'bg-[#b9e4a8]' : 'bg-[#ffe066]'}`}
+                    {...dueNowProps(h)}
+                    className={`w-full border-2 border-[#2b2233] px-3 py-2.5 text-left ${h.completed ? 'bg-[#b9e4a8]' : 'bg-[#ffe066]'} ${dimmed(h) ? 'opacity-50' : ''}`}
                   >
                     {habitLabel(h)}
                   </button>
@@ -405,16 +406,33 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
   );
 }
 
-const chip = (done: boolean) =>
-  `absolute max-w-[150px] -translate-x-1/2 cursor-pointer truncate whitespace-nowrap border px-1 py-px text-[10px] leading-tight ${done ? 'border-lime-200/60 bg-[#2f7d3b] text-white' : 'border-[#fff4d6]/40 bg-[#2b2233]/90 text-[#fff4d6]'}`;
+const chip = (done: boolean, dim: boolean) =>
+  `absolute max-w-[150px] -translate-x-1/2 cursor-pointer truncate whitespace-nowrap border px-1 py-px text-[10px] leading-tight ${done ? 'border-lime-200/60 bg-[#2f7d3b] text-white' : 'border-[#fff4d6]/40 bg-[#2b2233]/90 text-[#fff4d6]'} ${dim ? 'opacity-50' : ''}`;
+
+/** A Habit not Due now is drawn dimmed, one Due now glows; a done Habit keeps its ✓ look either way. */
+const dimmed = (h: RoomHabit) => !h.dueNow && !h.completed;
+const glowing = (h: RoomHabit) => h.dueNow && !h.completed;
+const GLOW = 'shadow-[0_0_6px_2px_rgba(253,224,71,0.55)]';
+
+/** Due now, for screen readers and tests: an accessible description, and a data attribute to select on. */
+const dueNowProps = (h: RoomHabit) => ({ 'aria-description': h.dueNow ? 'Due now' : 'Not due now', 'data-due-now': h.dueNow });
 
 /** An object in the room: the button is the object, and its name label can be tapped too. */
-function HabitObject({ habit: h, hit, label, onTap }: { habit: DueHabit; hit: React.CSSProperties; label: React.CSSProperties; onTap: (h: DueHabit, el: Element | null) => void }) {
+function HabitObject({ habit: h, hit, label, onTap }: { habit: RoomHabit; hit: React.CSSProperties; label: React.CSSProperties; onTap: (h: DueHabit, el: Element | null) => void }) {
   const ref = useRef<HTMLButtonElement>(null);
+  const look = dimmed(h) ? 'bg-[#0b0d1a]/45' : glowing(h) ? `rounded-sm ${GLOW}` : '';
   return (
     <>
-      <button ref={ref} onClick={() => onTap(h, ref.current)} aria-pressed={h.completed} aria-label={h.name} className="absolute cursor-pointer active:bg-white/10" style={hit} />
-      <span aria-hidden onClick={() => onTap(h, ref.current)} className={chip(h.completed)} style={label}>
+      <button
+        ref={ref}
+        onClick={() => onTap(h, ref.current)}
+        aria-pressed={h.completed}
+        aria-label={h.name}
+        {...dueNowProps(h)}
+        className={`absolute cursor-pointer active:bg-white/10 ${look}`}
+        style={hit}
+      />
+      <span aria-hidden onClick={() => onTap(h, ref.current)} className={chip(h.completed, dimmed(h))} style={label}>
         {habitLabel(h)}
       </span>
     </>
@@ -422,13 +440,15 @@ function HabitObject({ habit: h, hit, label, onTap }: { habit: DueHabit; hit: Re
 }
 
 /** A note on the wall board: a Habit with no object of its own. */
-function Note({ habit: h, onTap }: { habit: DueHabit; onTap: (h: DueHabit, el: Element | null) => void }) {
+function Note({ habit: h, onTap }: { habit: RoomHabit; onTap: (h: DueHabit, el: Element | null) => void }) {
+  const look = dimmed(h) ? 'opacity-50 shadow-[1px_1px_0_#2b2233]' : glowing(h) ? GLOW : 'shadow-[1px_1px_0_#2b2233]';
   return (
     <button
       onClick={(e) => onTap(h, e.currentTarget)}
       aria-pressed={h.completed}
       aria-label={h.name}
-      className={`min-h-0 flex-1 truncate border border-[#2b2233] px-1 text-left text-[11px] leading-none text-[#2b2233] shadow-[1px_1px_0_#2b2233] ${h.completed ? 'bg-[#b9e4a8]' : 'bg-[#ffe066]'}`}
+      {...dueNowProps(h)}
+      className={`min-h-0 flex-1 truncate border border-[#2b2233] px-1 text-left text-[11px] leading-none text-[#2b2233] ${look} ${h.completed ? 'bg-[#b9e4a8]' : 'bg-[#ffe066]'}`}
     >
       {habitLabel(h)}
     </button>

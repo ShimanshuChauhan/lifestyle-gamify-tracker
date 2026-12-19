@@ -10,12 +10,14 @@ import {
   DIFFICULTIES,
   STATS,
   isHabitAction,
+  isHabitTime,
   checkRestCap,
   dayOf,
   isLoggable,
   type Day,
   type Difficulty,
   type HabitAction,
+  type HabitTime,
   type Snapshot,
   type Stat,
   type Target,
@@ -83,7 +85,9 @@ async function formResult(run: () => Promise<ActionResult>): Promise<FormState> 
 
 // --- Habits ---
 
-function parseHabit(f: FormData): { name: string; target: Target; difficulty: Difficulty; stat: Stat; action: HabitAction } | string {
+type HabitForm = { name: string; target: Target; difficulty: Difficulty; stat: Stat; action: HabitAction; timeOfDay: HabitTime };
+
+function parseHabit(f: FormData): HabitForm | string {
   const name = text(f, 'name');
   const difficulty = text(f, 'difficulty') as Difficulty;
   const stat = text(f, 'stat') as Stat;
@@ -92,12 +96,14 @@ function parseHabit(f: FormData): { name: string; target: Target; difficulty: Di
   if (!STATS.includes(stat)) return 'Pick a Stat.';
   const action = text(f, 'action');
   if (!isHabitAction(action)) return 'Pick an Action.';
+  const timeOfDay = text(f, 'timeOfDay');
+  if (!isHabitTime(timeOfDay)) return 'Pick a Time of Day.';
   if (text(f, 'targetKind') === 'weekly') {
     const times = int(f, 'times');
     if (!(times >= 1 && times <= 7)) return 'A weekly Target is 1 to 7 times.';
-    return { name, target: { kind: 'weekly', times }, difficulty, stat, action };
+    return { name, target: { kind: 'weekly', times }, difficulty, stat, action, timeOfDay };
   }
-  return { name, target: { kind: 'daily' }, difficulty, stat, action };
+  return { name, target: { kind: 'daily' }, difficulty, stat, action, timeOfDay };
 }
 
 /** Creates a Habit, or edits one from today onward. */
@@ -124,8 +130,8 @@ export async function setHabitArchived(habitId: string, archived: boolean): Prom
   const { owner, snapshot } = await load();
   const h = snapshot.habits.find((x) => x.habitId === habitId);
   if (!h || h.archived === archived) return fail(archived ? 'That Habit is already archived.' : 'That Habit is not archived.');
-  const { name, target, difficulty, stat, action } = h;
-  await repo.putHabitVersion(owner.id, habitId, today(owner), { name, target, difficulty, stat, action, archived });
+  const { name, target, difficulty, stat, action, timeOfDay } = h;
+  await repo.putHabitVersion(owner.id, habitId, today(owner), { name, target, difficulty, stat, action, timeOfDay, archived });
   return finish(owner.id);
 }
 
