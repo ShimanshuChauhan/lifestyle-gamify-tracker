@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/* PROTOTYPE - throwaway. */
+html, body { background: #0b1030; color: #f3ead2; height: 100%; overflow: hidden; }
+.font-pixel { font-family: var(--font-pixel), ui-monospace, monospace; }
+.pixelated { image-rendering: crisp-edges; image-rendering: pixelated; }
+.bar-fill { transition: width 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
+
+@keyframes cursor-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+@keyframes toast-in {
+  0% { opacity: 0; transform: translateY(8px); }
+  10%, 85% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(4px); }
+}
+@keyframes panel-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+.anim-cursor { animation: cursor-nudge .9s steps(2, jump-none) infinite; }
+.anim-toast { animation: toast-in 2.2s ease-out forwards; }
+.anim-panel { animation: panel-in .14s steps(3, end); }
+
+/* The prototype's own control bar must not look like the design being judged. */
+.proto-bar { font-family: ui-sans-serif, system-ui, sans-serif; }
