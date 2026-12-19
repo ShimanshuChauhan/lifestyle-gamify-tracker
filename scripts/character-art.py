@@ -1,6 +1,7 @@
 """Draw the character atlas and its contact sheet. Run with Python + Pillow."""
 
 import json
+from room_proof import proof
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -8,7 +9,7 @@ from room_art_px import C, hx, outline
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "public/art"
-W, H = 40, 36
+W, H = 56, 56
 INK = {
     "k": "1a1424",
     "h": "171d33",
@@ -43,326 +44,294 @@ def stamp(canvas, x, y, rows, flip=False):
 
 
 CROWN = """
-.....nn...h.
-..n.nllnnnhh
-.nnlnnnnnhh.
-nnllnnhnnnhh
-nlnnhhnnnhhh
-nnhhnnnhhhhh
+.......nnn....n...
+....n.nllnn..nh...
+...nnnlllnnnnnhhh.
+..nnlllnnnnnnhhh..
+.nlllnnnnnnhnnnhh.
+nnlnnnnhhnnnnnhhhh
+nlnnnhhnnnnhhnnhhh
+nnnhhnnnnhhhnnhhhh
+nhhnnnnhhhnnnhhhhh
 """
 FACE = """
-hhhnnhhsnhhh
-hhssnfffsshh
-ssfkffffkfss
-rsfkffffkfsr
-.srrffffrrs.
-..ssffffss..
-....rrrr....
+hhnnnhhhshhnnhhhhh
+hhnhhhsssfshhhsshh
+.hhssffffffssffhh.
+sshfkkffffffkkfhss
+fsffkkffffffkkfffs
+rsffkkffffffkkfffr
+.srssffffffffffss.
+..ssffffrrffffss..
+....ssffffffss....
+......rrrrrr......
 """
 BACK = """
-hnnnhhnnhhhh
-nhhhnnhhhhnh
-shnnhhhhnhhs
-rhhhhhhhhhhr
-.hhhhhhhhhh.
-..hhkhhhkh..
-....rrrs....
+hnnnnhhhnnhhhhhnhh
+nhhhhnnnnhhhnnhhhh
+hhhhnnhhhhhhhhhhhh
+shhnnhhhhhhhhhhhsr
+rhhhhhhhhhhhhhhhhr
+.hhhhhhhhhhhhhhhh.
+..hhkhhhhhkhhhhh..
+...hkhhhkhhhkhh...
+......rrrssr......
 """
 PROFILE = """
-hnnnhhhnnhhs
-nhhhhhhhsnhf
-hhhsshhffkff
-hhhrshsffkff
-.hhhhsfffrsf
-..hhrssfffss
-...rrrsrsss
+hnnnhhnnhhhhnhhhhs
+nhhhhnnhhhhshhhssf
+hhhhhhhhhhsfshfffs
+hhhhhssshhfffkkff.
+hhhhfsrshsfffkkfff
+.hhhhsrshffffkkffs
+.hhhhhsfffffssffs.
+..hhhrrssffffffss.
+....rrrssssssss...
 """
 SHIRT = """
-..aabddddbb..
-.aabbbddbbbb.
-aabbabbbbbbbd
-abbabbbbbbbbd
-bbdbbbbbbbdbd
-bddbbbbbbbddd
-..dabbbbbbd..
-..dbbbbbddd..
-..ddddddddd..
+...aaabddddbbbbb..
+..aaabbbaabbbbbbd.
+.aabbbbbbbbbbbbbbd
+aabbbbbbbbbbbbbbbd
+abdbabbbbbbbbbbdbd
+bbdbbbbbbbbbbbbdbd
+..daabbbbbbbbbbd..
+..dbbbbbbbbbbdbd..
+..dbbbbbbbbddbbd..
+..daabbbbbbbbbdd..
+..dbbaabbbbbddbd..
+..ddbbbbbbbbbbdd..
+..dddddddddddddd..
 """
+HAND = ".ffs. ffffs ffsfs .ssr."
+SHOE = ".gggg.. gwgggg. wwwwwwg ggggggg"
 
 
-def head(c, y, view="front", closed=False, x=14):
+def head(c, y, view="front", closed=False, x=19):
     stamp(c, x, y, CROWN)
-    stamp(c, x, y + 6, {"front": FACE, "back": BACK, "side": PROFILE}[view])
+    stamp(c, x, y + 9, {"front": FACE, "back": BACK, "side": PROFILE}[view])
     if closed:
-        stamp(c, x + 2, y + 8, "ffffffff kkffffkk")
+        for dx in (4, 12):
+            stamp(c, x + dx, y + 12, "fff fff kkk")
 
 
-def legs(c, phase, back=False):
-    for i, x in enumerate((16, 21)):
-        step = (phase + 2 * i) % 4
-        if back:
-            step = (step + 2) % 4
-        y = 23 if step == 3 else 24
-        stamp(c, x, y, "qqpp qppp qppt pppt pptt")
-        if step == 3:
-            stamp(c, x, 27, "tttt gggg" if back else "gggg wwww")
-        else:
-            stamp(c, x, 28, "tttt gwwg gggg" if back else "gggg wwwg")
-            if step == 1:
-                stamp(c, x, 30, "wwww")
+def limb(c, points, light="a", base="b", shade="d"):
+    # One-pixel rim on the lit side, deeper shadow underneath.
+    d = ImageDraw.Draw(c.im)
+    for offset, width, key in [
+        (0, 7, "k"),
+        (0, 5, shade),
+        (-1, 4, base),
+        (-2, 2, light),
+    ]:
+        path = [(x, y + offset) for x, y in points]
+        d.line(path, INK[key], width, joint="curve")
+        for x, y in path:
+            r = width // 2
+            d.ellipse((x - r, y - r, x + r, y + r), INK[key])
+
+
+def legs(c, phase, back):
+    c.rect(21, 36, 14, 5, INK["p"])
+    for i, x in enumerate((21, 29)):
+        step = (phase + 2 * i + 2 * back) % 4
+        lift = 3 if step == 3 else 0
+        stamp(c, x, 38, "qqpppt qppppt qppppt ppqqpt qppptt pppttt tttttt")
+        stamp(
+            c,
+            x,
+            45 - lift,
+            ".ttttt. ggggggg gwwwwwg ggggggg" if back else SHOE,
+            bool(i),
+        )
+
+
+def instrument(c, frame):
+    # Two bouts, a bound rim and a fretted neck rising past the shoulder.
+    d = ImageDraw.Draw(c.im)
+    for inset, key in enumerate("kuyo"):
+        for l, t, r, b in [(8, 28, 26, 45), (20, 27, 34, 41)]:
+            d.ellipse((l + inset, t + inset, r - inset, b - inset), INK[key])
+    for r, key in [(5, "u"), (4, "y"), (3, "k")]:
+        c.ellipse((23 - r, 35 - r, 23 + r, 35 + r), INK[key])
+    for width, key in [(6, "k"), (4, "u")]:
+        d.line((27, 34, 49, 23), INK[key], width)
+    for x in range(31, 48, 4):
+        c.vl(x, 46 - x // 2, 4, INK["o"])
+    stamp(c, 45, 19, "...g.g.. ..kuuuuk .kuoyouk gkuuuuk. .kuukk.g ..kk.g..")
+    c.rect(15, 35, 2, 5, INK["u"])
+    d.line((16, 37, 47, 23), INK["y"])
+    stamp(c, 37, 28, HAND)
+    limb(c, [(20, 29), (16, 32), (19, 33 + frame * 3)])
+    stamp(c, 18, 33 + frame * 3, HAND)
 
 
 def front(c, name, frame):
     back = name == "walk-up"
+    seated = name == "meditate"
     walking = name.startswith("walk")
     phase = frame if walking else 0
-    bob = int(phase % 2 == 1) if walking else frame
-    seated = name == "meditate"
-    y = 16 + bob - seated
+    y = 25 + (phase % 2 if walking else frame) - seated
     if not seated:
         legs(c, phase, back)
-    stamp(c, 14, y, SHIRT)
-    if name == "stretch":
-        for x, flip in [(9, False), (23, True)]:
+    stamp(c, 19, y, SHIRT)
+    for i, sign in enumerate((-1, 1)):
+        x = 28 - i + sign * 9
+        if name == "stretch":
+            limb(c, [(x, y + 4), (x + sign * 4, y - 3), (x + sign * 6, y - 13)])
+            stamp(c, x + sign * 6 - 2, y - 18, HAND)
+        elif name == "guitar":
+            if sign > 0:
+                limb(c, [(35, 29), (38, 35), (40, 31)])
+        elif name in ("read", "generic", "meditate"):
+            limb(c, [(x - sign, y + 4), (x + sign, y + 9)])
+        else:
+            swing = [0, -3, -1, 2][(phase + 2 * i) % 4]
+            end = y + 10 + swing
+            limb(c, [(x - sign, y + 4), (x, end)])
+            stamp(c, x - 2, end + 2, HAND, bool(i))
+    head(c, y - 16, "back" if back else "front", seated or name == "stretch")
+    if seated:
+        for sign in (-1, 1):
+            limb(
+                c,
+                [(28 + sign * 4, 37), (28 + sign * 10, 38), (28 - sign * 3, 43)],
+                "q",
+                "p",
+                "t",
+            )
+            stamp(c, 25 - sign * 6, 40, SHOE)
+            stamp(c, 26 + sign * 10, 34 + frame, HAND)
+    elif name == "read":
+        for i in (0, 1):
             stamp(
                 c,
-                x,
-                5 + bob,
+                17 + i * 11,
+                y + 4,
                 """
-            .ff..... fffs.... .ssr.... .kkk....
-            .aab.... .abb.... .abbd... ..abb...
-            ..abbd.. ...abb.. ...abbd. ....abb.
-            ....aabb .....bbb ......bd
+            .wwwwwww... ewwwwwwwww. ewgggggwwwg ewwwwwwwgwg
+            ewggwggggwg ewwwwwwwwwg ewgggggwwwg ewwwwwwwwwg
+            eeeeeeeewwg ........eee
             """,
-                flip,
+                bool(i),
             )
-    else:
-        for i, x in enumerate((13, 24)):
-            swing = [0, -2, 0, 1][(phase + 2 * i) % 4]
-            stamp(c, x, y + 2 + swing, "abb abb bbd bbd ddd kkk ffs ssr", bool(i))
-    head(c, y - 10, "back" if back else "front", seated or name == "stretch")
-    if walking and frame == 2:
-        stamp(
-            c, 13, y + 6, "ddd........ddd ffs........fss ssr........ssr rrr........rrr"
-        )
-    if seated:
-        stamp(
-            c,
-            12,
-            23,
-            """
-        .qqpp......pppp.
-        qqppppkkkkpppppt
-        qpppttppppptttpt
-        ppttggqqqqggtttt
-        .ttgwwppppwwgtt.
-        ...tttppppttt...
-        """,
-        )
-        stamp(c, 13, 21, "dddk......kddd ffss......ssff ssrr......rrss")
-    elif name == "read":
-        stamp(
-            c,
-            13,
-            y + 3,
-            """
-        .wwwww..wwwww.
-        ewwwwwggwwwgwe
-        ewgggwwwgwwwge
-        ewwwwwggwgggwe
-        effwwwggwwwsse
-        kssseekkeesssk
-        .rkkkeeeekkkr.
-        """,
-        )
+            stamp(c, 16 + i * 19, y + 9, HAND)
         if frame:
-            stamp(c, 19, y + 2, ".w. .ww gww gww gg.")
+            stamp(c, 27, y + 3, "...w ..ww .wwg .wwg wwwg wwg. ww.. wg.. g...")
     elif name == "generic":
+        c.rect(20, y + 4, 16, 11, INK["e"])
+        c.rect(21, y + 5, 14, 9, INK["w"])
+        for j, w in enumerate((10, 7, 9)):
+            c.hl(23, y + 7 + 2 * j, w, INK["g"])
+        stamp(c, 17, y + 9, HAND)
         stamp(
             c,
-            15,
-            y + 3,
-            "eeeeeeeeee ewwwwwwwge ewgggggwge ewwwwwwwge ewggwwwwge ewwwwwwwge eeeeeeeeee",
+            28 + frame * 2,
+            y + 4,
+            "......r .....yo ....yo. ...yo.. ..yo... .yo.... k......",
         )
-        stamp(c, 13, y + 6, "ffs ssr")
-        stamp(c, 19 + frame, y + 3, ".....r ....y. ...yfs ..offs .okssr k.....")
+        stamp(c, 32 + frame * 2, y + 8, HAND)
     elif name == "guitar":
-        stamp(
-            c,
-            12,
-            19,
-            """
-        ..yyy..............yy
-        .yooook..yy......yyou
-        yoooooyyyook...yyuuk.
-        yoooooookooyyyuuk....
-        oooooookkkyuuk.......
-        ooouyyyyyyyyu........
-        .uooooookoou.........
-        ..uooooouuu..........
-        ...uuuuu.............
-        """,
-        )
-        stamp(c, 14, 20 + frame * 2, "bbd. kffs .ssr")
-        stamp(c, 25, 20, ".ff. ssfs .rrk")
+        instrument(c, frame)
 
 
 def side(c, phase, run):
     stride = phase % 2
-    y = 16 - stride if run else 16 + stride
+    y = 25 + (-stride if run else stride)
+    # Alternate which leg passes in front. The planted sole stays at row 48.
     if stride:
-        stamp(
-            c,
-            10 if run else 12,
-            22 if run else 23,
-            """
-        .......pppppp....
-        ......ppptpqqq...
-        .g...pppt..pqqp..
-        wg..pppt....pqqp.
-        wgppppt......pppg
-        .ggppt........ggw
-        ...............ww
-        """
-            if run
-            else """
-        ......ppppp....
-        .....ppppqqp...
-        ....pppt..qqp..
-        ...pppt....qpp.
-        .gpppt......ppg
-        wggt........ggw
-        wg..........www
-        ............www
-        """,
-        )
-        if run:
-            stamp(c, 25, 28, "gww wwww")
+        paths = [
+            [(26, 37), (20, 42), (14, 39 if run else 44)],
+            [(29, 37), (36, 39), (40, 45)],
+        ]
     else:
-        stamp(
-            c,
-            13,
-            23,
-            "....pppqqp ....tpppqp ...ppt.pqp .ggpt..pqp wggt...ppp wg.....ppt .......gggg .......wwwww",
-        )
-    stamp(
-        c,
-        16,
-        y,
-        ".aaabbbd. aabbbbbbd abbbbbbbd bbbbbbbbd bbbbbbbbd dbbbbbbbd dbbbbbbd. ddbbbbbb. dddddddd.",
-    )
-    # Trade the lit and shadowed legs as the near foot swings through.
-    if phase >= 2:
-        for j in range(23, 31):
-            for i in range(10, 30):
-                pixel = c.get(i, j)
-                if pixel in (INK["q"], INK["p"], INK["t"]):
-                    c.px(i, j, INK["q" if i < 19 else "t"])
+        paths = [
+            [(26, 37), (29, 41), (20 if run else 23, 42)],
+            [(29, 37), (31, 41), (29, 45)],
+        ]
+    for near in (False, True):
+        i = int(near) ^ (phase // 2)
+        path = paths[i]
+        limb(c, path, *("qpt" if near else "ptt"))
+        x, foot = path[-1]
+        stamp(c, x - 3, foot, SHOE if i else ".ggg.. gwggg. gwwwgg .gwwwg")
     forward = phase >= 2
-    if run and not forward:
-        stamp(c, 23, y + 2, "....fs ...ffs ..bbd. .bbd.. bbd...")
-    if not stride and not run:
-        stamp(c, 18, y + 2, "aab abb abb bbd bbd ddd ffs ssr")
+    if run and forward:
+        limb(c, [(25, y + 4), (19, y + 6), (16, y + 10)], "b", "b", "d")
+        stamp(c, 13, y + 11, HAND)
     elif run:
-        stamp(
-            c,
-            20 if forward else 13,
-            y + 2,
-            """
-        abb....fs bbb...ffs .bbd.bbr. ..bbbbb.. ...ddd...
-        """
+        limb(c, [(29, y + 4), (35, y + 9), (40, y + 4)], "b", "b", "d")
+        stamp(c, 39, y + 1, HAND)
+    stamp(c, 19, y, SHIRT)
+    if run:
+        arm = (
+            [(27, y + 4), (33, y + 9), (38, y + 4)]
             if forward
-            else """
-        ...baabb .bbbbbbd bbbdd... bbd..... .ss..... .ff.....
-        """,
+            else [(27, y + 4), (18, y + 6), (15, y + 11)]
         )
     else:
-        stamp(
-            c,
-            20 if forward else 14,
-            y + 2,
-            """
-        abb... abb... .bbd.. .bbd.. ..bbd. ...ffs ...ssr
-        """
-            if forward
-            else """
-        ...abb ...abb ..bbd. ..bbd. .bbd.. ffs... ssr...
-        """,
-        )
-    head(c, y - 10, "side", x=16 if run else 14)
+        swing = (7 if forward else -7) * stride
+        arm = [(27, y + 4), (27 + swing, y + 11)]
+    limb(c, arm)
+    x, v = arm[-1]
+    stamp(c, x - 2, v + (-3 if run and forward else 2), HAND)
+    head(c, y - 16, "side", x=22 if run else 19)
 
 
 def desk(c, frame):
-    # The top of the chair is at room y=70. Leave its backrest visible.
-    stamp(
-        c,
-        13,
-        12,
-        " .aabbbbbbbbd. aabbbbbbbbbbd abbbbbbbbbbbd abbbbbbbbbbbd bbbbbbbbbbbbd dbbbbbbbbbbbd ddbbbbbbbbbdd ddddddddddddd",
-    )
-    for x, shift in ((9, frame), (24, 1 - frame)):
-        stamp(
-            c,
-            x,
-            5 + shift,
-            ".ffs .ssr .kkk abb. abb. abbd abbd .bbd .bbd .ddd",
-            x == 24,
-        )
-    head(c, 2, "back", x=12)
+    # The keyboard is at y=118–123 and the chair's top rail starts at 135.
+    stamp(c, 19, 28, SHIRT)
+    for sign in (-1, 1):
+        x = 28 + sign * 11
+        y = 19 + (frame if sign < 0 else 1 - frame)
+        limb(c, [(28 + sign * 7, 30), (x + sign * 2, 28), (x, y + 3)])
+        stamp(c, x - 2, y - 1, HAND)
+    head(c, 14, "back")
+    stamp(c, 21, 41, "qqppppptpppppt ppppttttttpppt tttttttttttttt")
 
 
 def bed(c, frame):
+    # Pillow centre at row 19. The room's cream quilt hem begins ten rows below.
     stamp(
         c,
-        13,
-        15,
-        ".aabbbbbbbbd. aabbbbbbbbbbd abbbbbbbbbbbd bbbbbbbbbbbbd dbbbbbbbbbbbd",
+        19,
+        25,
+        "...aaabddddbbbbb.. ..aaabbbbbbbbbbbd. .aabbbbbbbbbbbbbbd abbbbbbbbbbbbbbbbd",
     )
-    head(c, 5 + frame)
-    stamp(c, 16, 15 + frame, "sfiiiifs .sccccs.")
-    for x in range(5, 39):
-        fold = max(0, 3 - abs(x - 20) // 4)
-        top = 22 - fold
-        for dy, color in enumerate(
-            ("ffffff", "e3e6f4", "e3e6f4", "e3e6f4", "959cc0", "a8461f")
-        ):
-            c.px(x, top + dy, "#" + color)
-        for j in range(top + 6, 32):
-            c.px(x, j, "#e57d3e" if ((x - 4) // 6 + (j - 22) // 6) % 2 else "#cc5f2c")
+    head(c, 10)
+    # The bed layer supplies the uninterrupted quilt hem.
+    for sign in (-1, 1):
+        limb(c, [(28 + sign * 10, 32), (28 + sign * 6, 30 + frame)])
+        stamp(c, 26 + sign * 5, 29 + frame, HAND)
     stamp(
         c,
-        12,
-        16 + frame,
-        "....kkkkkkkk.... ...dkicccickd... ..bbkiiiiickbb.. .abfskcccksfbbd. abffskkkkksffbbd dbssrkkkkkrssdbd .ddd........ddd.",
+        24,
+        26 + frame,
+        ".kkkkkk. kicccick kiiiiick kicccick kicccick kcccccck knnnnnnk .kkkkkk.",
     )
 
 
 def draw(name, frame):
     c = C(W, H)
-    anchor = (20, 31)
+    anchor = (28, 49)
     if name == "bed":
         bed(c, frame)
-        anchor = (20, 12)
+        anchor = (28, 19)
     elif name == "desk":
         desk(c, frame)
-        anchor = (20, 31)
     elif name in ("walk-left", "walk-right", "run"):
         side(c, frame, name == "run")
         if name == "walk-left":
             c.im = c.im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     elif name == "exhausted":
-        front(c, "idle-down", 0)
-        head(c, 6, closed=True)
-        c.im = c.im.rotate(90, translate=(1, 4))
-        anchor = (20, 29)
+        front(c, "walk-up", 0)
+        c.im = c.im.transpose(Image.Transpose.ROTATE_90)
+        anchor = (28, 40)
     else:
         front(c, name, frame)
         if name == "meditate":
-            anchor = (20, 27)
+            anchor = (28, 42)
     sprite = outline(c.im).crop((1, 1, W + 1, H + 1))
-    if name == "bed":
-        # Keep the quilt seamless where it meets the existing checks.
-        sprite.paste(c.im.crop((1, 22, 40, 33)), (1, 22))
     return sprite, anchor
 
 
@@ -387,43 +356,39 @@ ANIMS = {
 def export():
     atlas = Image.new("RGBA", (W * 8, H * 5))
     frames, fps = {}, {}
-    preview = Image.new("RGB", (2160, 2480), "#1a1b30")
+    preview = Image.new("RGB", (2400, 2980), "#1a1b30")
     pen = ImageDraw.Draw(preview)
     font = ImageFont.load_default(size=24)
-    room = Image.new("RGBA", (180, 320), "#86bce2")
-    for layer in "room rug desk nightstand calendar poster board bookshelf bed cushion guitar treadmill shoes".split():
-        room.alpha_composite(Image.open(ART / "room" / f"{layer}.png"))
     index = 0
     for row, (name, (count, rate)) in enumerate(ANIMS.items()):
         frames[name], fps[name] = [], rate
-        left, top = (row // 7) * 1080, (row % 7) * 160
+        left, top = (row // 7) * 1200, (row % 7) * 240
         pen.rectangle(
-            (left + 12, top + 6, left + 1068, top + 154),
+            (left + 12, top + 6, left + 1188, top + 234),
             "#353951" if row % 2 else "#414765",
         )
-        pen.text((left + 36, top + 62), name, "#ffe1ab", font)
+        pen.text((left + 36, top + 104), name, "#ffe1ab", font)
         for frame in range(count):
             sprite, (ax, ay) = draw(name, frame)
             x, y = index % 8 * W, index // 8 * H
             atlas.paste(sprite, (x, y))
             frames[name].append(dict(x=x, y=y, w=W, h=H, ax=ax, ay=ay))
             large = sprite.resize((W * 4, H * 4), Image.Resampling.NEAREST)
-            preview.paste(large, (left + 248 + frame * 210, top + 8), large)
+            preview.paste(large, (left + 248 + frame * 232, top + 8), large)
             index += 1
-    for j, (name, x, y) in enumerate(
-        [("stretch", 80, 161), ("desk", 136, 151), ("bed", 34, 106)]
-    ):
-        scene = room.copy()
-        sprite, (ax, ay) = draw(name, 0)
-        scene.alpha_composite(sprite, (x - ax, y - ay))
-        pen.text((720 * j + 32, 1144), name, "#ffe1ab", font)
-        preview.paste(
-            scene.resize((720, 1280), Image.Resampling.NEAREST), (720 * j, 1200)
-        )
     atlas.save(ART / "character.png")
     (ART / "character.json").write_text(
         json.dumps(dict(frames=frames, fps=fps), indent=2) + "\n"
     )
+    layers = [
+        Image.open(ART / "room" / f"{layer}.png")
+        for layer in "room rug desk nightstand calendar poster board bookshelf bed cushion guitar treadmill shoes".split()
+    ]
+    room, details = proof(ART, layers)
+    room.resize((3664, 2576), Image.Resampling.NEAREST).save(
+        ROOT / "docs/art/room-preview.png"
+    )
+    preview.paste(details.resize((2400, 1280), Image.Resampling.NEAREST), (0, 1700))
     preview.save(ROOT / "docs/art/character-preview.png")
 
 

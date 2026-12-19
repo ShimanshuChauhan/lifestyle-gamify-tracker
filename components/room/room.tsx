@@ -24,14 +24,14 @@ type Mode = 'today' | 'yesterday';
 /** CSS pixels per art pixel on the stage before it is fitted to the screen; overlays are laid out at this size. */
 const U = 2;
 
-/** Where each object's name label hangs, in art pixels: under the object, or above the shoes by the door. */
+/** Where each object's name label hangs, in art pixels: under the object. */
 const LABELS: Record<ObjectAction, { x: number; y: number; align: 'center' | 'right' }> = {
   sleep: { x: 34, y: 191, align: 'center' },
   read: { x: 177, y: 82, align: 'right' },
   meditate: { x: 90, y: 217, align: 'center' },
   guitar: { x: 177, y: 228, align: 'right' },
   treadmill: { x: 130, y: 300, align: 'center' },
-  walk: { x: 68, y: 260, align: 'center' },
+  walk: { x: 68, y: 294, align: 'center' },
 };
 
 /** Flips a Habit's Completion on a Day, and its week's count on both Days when they share a week. */

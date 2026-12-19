@@ -143,7 +143,7 @@ export function drawRoom(c: Ctx, f: RoomFrame) {
     const flicker = 0.85 + 0.15 * Math.sin(f.t / 260);
     for (const [rad, a] of [[10, 0.08], [6, 0.12], [3, 0.2]] as const) {
       c.globalAlpha = a * flicker;
-      disc(c, Math.round(x), Math.round(y) + 3, rad, Math.round(rad * 0.7), '#8ff3ff');
+      disc(c, Math.round(x), Math.round(y) + 6, rad, Math.round(rad * 0.7), '#8ff3ff');
     }
     c.globalAlpha = 1;
   }
@@ -240,7 +240,7 @@ function character(c: Ctx, f: RoomFrame) {
     const x = Math.round(pose.at.x) - fr.ax;
     const y = Math.round(pose.at.y) - fr.ay;
     c.drawImage(f.character.image, fr.x, fr.y, fr.w, fr.h, x, y, fr.w, fr.h);
-    top = y + 2;
+    top = y + (pose.anim === 'exhausted' ? 15 : pose.anim === 'desk' ? 12 : 6);
   }
   const scene = { t: f.t, light: f.light, present: {}, done: {}, calendar: false, poster: false, board: 0, mood: f.mood, char: f.char };
   effects(c, scene, [IDLE.night.x, IDLE.night.y]);
@@ -263,9 +263,10 @@ function mood(c: Ctx, m: Mood, x: number, top: number, t: number) {
 export function characterBox({ anim, at }: Pose): Box {
   const x = Math.round(at.x);
   const y = Math.round(at.y);
-  if (anim === 'bed') return { x: x - 6, y: y - 9, w: 12, h: 12 };
-  if (anim === 'exhausted') return { x: x - 12, y: y - 12, w: 24, h: 12 };
-  return { x: x - 7, y: y - 28, w: 14, h: 28 };
+  if (anim === 'bed') return { x: x - 10, y: y - 10, w: 20, h: 20 };
+  if (anim === 'exhausted') return { x: x - 21, y: y - 24, w: 42, h: 24 };
+  const height = anim === 'desk' || anim === 'meditate' ? 36 : 41;
+  return { x: x - 12, y: y - height, w: 24, h: height };
 }
 
 // ---------------- marks ----------------

@@ -32,17 +32,17 @@ Positions are in art pixels from the top-left: x, y, width, height. Keep each pi
 
 These bounds include outlines and exclude cast shadows. In `lib/room-layout.ts`, `TARGETS` adds tap padding and `FURNITURE` marks blocked floor space. The raised treadmill controls extend above the belt. The chair is accessible from the front.
 
-The Character stretches at (80, 161), sits at (136, 151) and sleeps at (34, 106). The action points for reading, playing guitar, meditation, running and walking are (104, 117), (128, 214), (90, 206), (124, 276) and (68, 274). The walk heads to (39, 302) and back. The generic action plays at (101, 150). Sleep uses the pillow.
+The Character stretches at (88, 161), sits at (136, 151) and sleeps at (34, 105). The action points for reading, playing guitar, meditation, running and walking are (103, 130), (119, 214), (90, 206), (119, 277) and (68, 274). The walk heads to (39, 302) and back. The generic action plays at (101, 150). Sleep uses the pillow.
 
-See the [4× room preview](room-preview.png) for Day at the desk, guitar practice, running and Night in bed. The proof shows all layers with sample notes and approximate lighting. The app adds live labels, effects and habit status.
+See the [4× room preview](room-preview.png) for all idle and action spots in daylight and the phone glow in bed at Night. The proof shows all layers with sample notes and approximate lighting. The app adds live labels, effects and habit status.
 
 The board's notes, the clock bubble, the ✓ marks, the Due-now outlines and the Character are drawn by the app and are not in these layers.
 
 ## Character
 
-The transparent sheet `public/art/character.png` uses 40×36 cells. In `public/art/character.json`, each `frames[name]` array lists source rectangles (`x`, `y`, `w`, `h`) in playback order at `fps[name]` frames per second. Draw the crop at `(point.x - ax, point.y - ay)` in room pixels, then scale with nearest-neighbour sampling. The local anchor marks the feet for standing poses, the seat for meditation and the pillow for `bed`. Use the matching `IDLE` points for `stretch`, `desk` and `bed`, and `STAND.treadmill` for `run`.
+The transparent sheet `public/art/character.png` uses 56×56 cells on a 448×280 atlas. The standing figure measures 26×42 pixels including its outline, with a 20-pixel-wide head. In `public/art/character.json`, each `frames[name]` array lists source rectangles (`x`, `y`, `w`, `h`) in playback order at `fps[name]` frames per second. Draw the crop at `(point.x - ax, point.y - ay)` in room pixels, then scale with nearest-neighbour sampling. The local anchor marks the feet (28, 49) for standing poses, the chair base (28, 49) for `desk`, the seat (28, 42) for meditation and the pillow (28, 19) for `bed`. Use the matching `IDLE` points for `stretch`, `desk` and `bed`, and `STAND.treadmill` for `run`.
 
-Run `python3 scripts/character-art.py` with Pillow 10.1+ to regenerate both files and the [4× animation and room preview](character-preview.png).
+Run `python3 scripts/character-art.py` with Pillow 10.1+ to regenerate both files, the [4× animation sheet with close-ups](character-preview.png) and the full room preview.
 
 The app refuses a sheet that lacks any of these animations, a frame's anchor or a frame rate (`lib/character-sprites.ts`):
 
@@ -62,9 +62,9 @@ The app refuses a sheet that lacks any of these animations, a frame's anchor or 
 
 ### Character prompts
 
-Generate the whole sheet in one image so the frames match, then cut it to 40×36 cells and write the JSON anchors as above.
+Generate the whole sheet in one image so the frames match, then cut it to 56×56 cells and write the JSON anchors as above.
 
-> Pixel art sprite sheet of one young person with short messy dark navy hair, a royal blue long-sleeve top, dark blue trousers and white socks, top-down 3/4 view matching a cosy 16-bit bedroom, crisp hard pixel edges, no anti-aliasing, dark purple-brown outline, about 16 colours, on a transparent background, each frame in a 40×36 pixel cell, the figure about 28 pixels tall. Rows: standing facing down breathing (2 frames); stretching with both arms up (2); seen from behind sitting at a desk typing (2); lying in bed under an orange checked blanket with only the head and hands showing, holding a glowing phone over the face (2); standing reading an open book (2); playing an orange acoustic guitar at the hip (2); sitting cross-legged on a cushion with eyes closed (2); holding up a sticky note (2); walking down, up, left and right (4 frames each); running to the right (4); lying face down on the floor, exhausted (1). Same character, same scale and same light in every frame.
+> Pixel art sprite sheet of one young person with short messy dark navy hair, a royal blue long-sleeve top, dark blue trousers and white sneakers, top-down 3/4 view matching a cosy 16-bit bedroom, crisp hard pixel edges, no anti-aliasing, dark purple-brown outline, about 16 colours, on a transparent background, each frame in a 56×56 pixel cell, the figure about 42 pixels tall. Rows: standing facing down breathing (2 frames); stretching with both arms up (2); seen from behind sitting at a desk typing (2); lying in bed under an orange checked blanket with only the head and hands showing, holding a glowing phone over the face (2); standing reading an open book (2); playing an orange acoustic guitar at the hip (2); sitting cross-legged on a cushion with eyes closed (2); holding up a sticky note (2); walking down, up, left and right (4 frames each); running to the right (4); lying face down on the floor, exhausted (1). Same character, same scale and same light in every frame.
 
 Negative prompt (if supported): *blurry, anti-aliased, 3D render, isometric diamond grid, different outfits between frames, background, floor, furniture except the blanket, text, watermark, drop shadows.*
 

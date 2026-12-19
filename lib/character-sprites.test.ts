@@ -9,7 +9,7 @@ const shipped = () => JSON.parse(readFileSync(path.join(process.cwd(), 'public/a
 describe('Reading the Character’s sprite sheet', () => {
   it('accepts the shipped sheet, with every animation the room plays', () => {
     const sprites = parseSprites(shipped());
-    expect(sprites.anims.bed.frames[0]).toEqual({ x: 240, y: 0, w: 40, h: 36, ax: 20, ay: 12 });
+    expect(sprites.anims.bed.frames[0]).toEqual({ x: 336, y: 0, w: 56, h: 56, ax: 28, ay: 19 });
     expect(sprites.anims['walk-left'].frames).toHaveLength(4);
     expect(sprites.anims.run.fps).toBe(10);
   });

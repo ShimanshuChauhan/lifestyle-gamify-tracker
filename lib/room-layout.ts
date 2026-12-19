@@ -32,11 +32,11 @@ type Act = ObjectAction | 'generic';
 
 /** Where the Character stands (its feet) to perform each Action: beside the bed, in front of the bookshelf, on the cushion… */
 export const STAND: Record<Act, Pt> = {
-  sleep: { x: 75, y: 151 },
-  read: { x: 104, y: 117 },
-  guitar: { x: 128, y: 214 },
+  sleep: { x: 80, y: 151 },
+  read: { x: 103, y: 130 },
+  guitar: { x: 119, y: 214 },
   meditate: { x: 90, y: 206 },
-  treadmill: { x: 124, y: 276 },
+  treadmill: { x: 119, y: 277 },
   walk: { x: 68, y: 274 },
   generic: { x: 101, y: 150 },
 };
@@ -46,9 +46,9 @@ export const STAND: Record<Act, Pt> = {
  * by the bed in the Morning, on the desk chair by Day, and at Night the pillow, in the middle of the bed (5, 83, 59×106).
  */
 export const IDLE: Record<'morning' | 'day' | 'night', Pt> = {
-  morning: { x: 80, y: 161 },
+  morning: { x: 88, y: 161 },
   day: { x: 136, y: 151 },
-  night: { x: 34, y: 106 },
+  night: { x: 34, y: 105 },
 };
 
 /** The floor the furniture takes, which the Character walks around rather than through. */
