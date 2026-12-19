@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { ACT_MS, DOOR, frameAt, homeOf, inUse, parseSprites, placeOf, poseOf, walkAnim, type Doing } from './character-sprites';
+import { ACT_MS, DOOR, frameAt, homeOf, inUse, redShoes, SHOE_RED, parseSprites, placeOf, poseOf, walkAnim, type Doing } from './character-sprites';
 import { IDLE, STAND } from './room-layout';
 
 const shipped = () => JSON.parse(readFileSync(path.join(process.cwd(), 'public/art/character.json'), 'utf8'));
@@ -114,10 +114,32 @@ describe('What the Character is drawn doing', () => {
     expect(at(ACT_MS.walk).at).toEqual(STAND.walk);
   });
 
-  it('takes the object it uses out of the room while it uses it: the guitar to play, the shoes to walk', () => {
+  it('takes the object it uses out of the room while it uses it: the guitar to play, the shoes to walk, a book to read', () => {
     expect(inUse('guitar')).toBe('guitar');
     expect(inUse('walk')).toBe('shoes');
-    for (const act of ['read', 'meditate', 'treadmill', 'sleep', 'generic', 'slump'] as const) expect(inUse(act), act).toBeNull();
+    expect(inUse('read')).toBe('book');
+    for (const act of ['meditate', 'treadmill', 'sleep', 'generic', 'slump'] as const) expect(inUse(act), act).toBeNull();
     expect(inUse(null)).toBeNull();
+  });
+});
+
+describe('The shoes the Character wears out', () => {
+  // A 4×4 sheet with one frame anchored at its bottom row: the shoe grey on the bottom rows turns red, the same grey
+  // higher up (above the shoes) stays, and the white soles stay white.
+  const px = (r: number, g: number, b: number) => [r, g, b, 255];
+  const GREY = px(0xa1, 0xb2, 0xd1);
+  const WHITE = px(0xff, 0xf8, 0xe6);
+  const sheet = () => new Uint8ClampedArray([...GREY, ...GREY, ...GREY, ...GREY, ...GREY, ...GREY, ...GREY, ...GREY, ...GREY, ...WHITE, ...GREY, ...GREY, ...WHITE, ...WHITE, ...WHITE, ...WHITE]);
+  const frame = { x: 0, y: 0, w: 4, h: 4, ax: 2, ay: 3 };
+
+  it('paints the shoe grey near the feet red and leaves the rest of the figure alone', () => {
+    const data = sheet();
+    redShoes(data, 4, [frame], 2);
+    const at = (x: number, y: number) => Array.from(data.slice((y * 4 + x) * 4, (y * 4 + x) * 4 + 4));
+    expect(at(0, 0)).toEqual(GREY);
+    expect(at(0, 1)).toEqual(GREY);
+    expect(at(0, 2)).toEqual([...SHOE_RED, 255]);
+    expect(at(1, 2)).toEqual(WHITE);
+    expect(at(0, 3)).toEqual(WHITE);
   });
 });

@@ -24,6 +24,7 @@ Positions are in art pixels from the top-left: x, y, width, height. Keep each pi
 | `poster.png` | Mountain and summit flag | 30, 13, 23, 34 | Commitments apply |
 | `board.png` | Corkboard with room for six 7×8 notes starting at 104, 19 and spaced by 9 horizontally and 10 vertically | 100, 13, 34, 31 | there are notes |
 | `bookshelf.png` | Four shelves of books | 135, 7, 41, 73 | always |
+| `book-gap.png` | The bare back of the shelf where one book stood, drawn over the bookshelf only while the Character reads that book | inside the bookshelf | while reading |
 | `bed.png` | Pillow, wood frame and orange checked quilt | 5, 83, 59, 106 | always |
 | `cushion.png` | Plum zafu | 77, 196, 26, 18 | a Habit uses Meditate |
 | `guitar-stand.png` | The guitar's tripod stand alone, drawn under the guitar; it stays, empty, while the Character plays the guitar | same box as the guitar | a Habit uses Guitar |
@@ -37,7 +38,7 @@ The Character stretches at (88, 161), sits at (136, 151) and sleeps at (34, 105)
 
 See the [4× room preview](room-preview.png) for all idle and action spots in daylight and the phone glow in bed at Night. The proof shows all layers with sample notes and approximate lighting. The app adds live labels, effects and habit status.
 
-While the Character plays the guitar the `guitar` layer is left out (the stand stays), and while it is out on a walk the `shoes` layer is left out: it is holding the guitar or wearing the shoes. The board's notes, the clock bubble, the ✓ marks, the Due-now outlines and the Character are drawn by the app and are not in these layers.
+While the Character plays the guitar the `guitar` layer is left out (the stand stays), and while it is out on a walk the `shoes` layer is left out: it is holding the guitar or wearing the shoes, and its shoes are drawn red like the pair by the door. While it reads, `book-gap.png` shows the gap its book left on the shelf. The board's notes, the clock bubble, the ✓ marks, the Due-now outlines and the Character are drawn by the app and are not in these layers.
 
 ## Character
 

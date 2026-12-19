@@ -22,7 +22,9 @@ layers = []
 def layer(name, c, x=0, y=0, shadow=3):
     im = Image.new("RGBA", (180, 320))
     sprite = c.im
-    if name != "room":
+    if name == "book-gap":
+        x, y = x + 1, y + 1  # no outline, but sit where the outlined bookshelf's pixels are
+    elif name != "room":
         sprite = outline(sprite)
         if shadow:
             sprite = with_shadow(sprite, shadow, shadow + 1, 85)
@@ -256,6 +258,18 @@ def walls():
     layer("board", c, 100, 13, 2)
 
 
+BOOK_GAP = []  # the first book on the second shelf: the one the Character takes to read
+
+
+def book_gap():
+    """The back of the shelf where the book the Character reads was, drawn over the bookshelf while it reads."""
+    c = C(39, 71)
+    x, y, w, h = BOOK_GAP[0]
+    c.rect(x, y, w, h, "#382135")
+    c.hl(x, y + h - 1, w, "#2a1828")
+    return c
+
+
 def bookshelf():
     c = C(39, 71)
     panel(c, 1, 4, 37, 67, 2)
@@ -271,6 +285,8 @@ def bookshelf():
             )
             c.rect(x, y - h, w - 1, h, col)
             c.hl(x, y - h, w - 1, cream)
+            if y == 35 and not BOOK_GAP:
+                BOOK_GAP.append((x, y - h, w - 1, h))
             if h >= 10:
                 c.hl(x, y - 3, w - 1, gold)
             x += w
@@ -482,6 +498,7 @@ layer("desk", desk(), 116, 94)
 layer("nightstand", nightstand(), 65, 72)
 walls()
 layer("bookshelf", bookshelf(), 135, 7)
+layer("book-gap", book_gap(), 135, 7, 0)
 layer("bed", bed(), 5, 83)
 layer("cushion", cushion(), 77, 196, 2)
 layer("guitar-stand", guitar_stand(), 143, 165)

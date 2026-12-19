@@ -5,7 +5,7 @@
 import { rgbCss, type Lighting, type Rgb } from '@/lib/lighting';
 import type { Mood } from '@/lib/format';
 import type { ObjectAction } from '@/lib/room';
-import { frameAt, inUse, parseSprites, type Act, type Pose, type Sprites } from '@/lib/character-sprites';
+import { frameAt, inUse, parseSprites, redShoes, type Act, type Pose, type Sprites } from '@/lib/character-sprites';
 import { artFile, GLASS, H, IDLE, LAMP, LAYERS, NOTE_SLOTS, OBJECT_LAYER, TARGETS, W, type Box, type Layer } from '@/lib/room-layout';
 import { DROP, effects, glyph, O, r, SPARK } from './pixels';
 
@@ -43,7 +43,7 @@ export async function loadRoomArt(): Promise<RoomArt> {
 }
 
 /** The Character's sprite sheet: the image, and its frames from character.json. */
-export type CharacterArt = { image: CanvasImageSource; sprites: Sprites };
+export type CharacterArt = { image: CanvasImageSource; sprites: Sprites; /** The sheet with red shoes on, for a walk. */ shoesOn: CanvasImageSource };
 
 /** Loads the Character's sheet once, refusing a sheet that lacks an animation the room plays. */
 export async function loadCharacterArt(): Promise<CharacterArt> {
@@ -59,8 +59,19 @@ export async function loadCharacterArt(): Promise<CharacterArt> {
       return res.json() as Promise<unknown>;
     }),
   ]);
-  return { image, sprites: parseSprites(json) };
+  const sprites = parseSprites(json);
+  const shoesOn = document.createElement('canvas');
+  shoesOn.width = image.naturalWidth;
+  shoesOn.height = image.naturalHeight;
+  const sc = shoesOn.getContext('2d')!;
+  sc.drawImage(image, 0, 0);
+  const px = sc.getImageData(0, 0, shoesOn.width, shoesOn.height);
+  redShoes(px.data, shoesOn.width, WALKS.flatMap((a) => sprites.anims[a].frames));
+  sc.putImageData(px, 0, 0);
+  return { image, sprites, shoesOn };
 }
+
+const WALKS = ['walk-down', 'walk-up', 'walk-left', 'walk-right'] as const;
 
 /** A Habit in the room as the canvas needs it. */
 export type Marked = { dueNow: boolean; done: boolean };
@@ -101,6 +112,11 @@ export function drawRoom(c: Ctx, f: RoomFrame) {
     const taken = inUse(f.char.acting);
     for (const layer of LAYERS) {
       if (layer === taken) continue;
+      // The gap a book leaves on the shelf shows only while the Character reads it.
+      if (layer === 'book-gap') {
+        if (taken === 'book') c.drawImage(f.art[layer].lit, 0, 0);
+        continue;
+      }
       // The guitar's stand goes with the guitar, and stays when the Character takes the guitar to play it.
       const action = layer === 'guitar-stand' ? 'guitar' : ACTION_OF[layer];
       const shown =
@@ -243,7 +259,8 @@ function character(c: Ctx, f: RoomFrame) {
     const fr = frameAt(f.character.sprites, pose.anim, pose.ms);
     const x = Math.round(pose.at.x) - fr.ax;
     const y = Math.round(pose.at.y) - fr.ay;
-    c.drawImage(f.character.image, fr.x, fr.y, fr.w, fr.h, x, y, fr.w, fr.h);
+    const sheet = f.char.acting === 'walk' ? f.character.shoesOn : f.character.image;
+    c.drawImage(sheet, fr.x, fr.y, fr.w, fr.h, x, y, fr.w, fr.h);
     top = y + (pose.anim === 'exhausted' ? 15 : pose.anim === 'desk' ? 12 : 6);
   }
   const scene = { t: f.t, light: f.light, present: {}, done: {}, calendar: false, poster: false, board: 0, mood: f.mood, char: f.char };

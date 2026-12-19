@@ -107,9 +107,31 @@ export type Pose = { anim: Anim; at: Pt; ms: number; away?: boolean };
 const WALK_LEG = 0.3;
 
 /** The room object the Character takes with it while it performs an Action, so the room shows it gone: it holds the
- * guitar to play it and wears the shoes to walk. */
-export function inUse(act: Act | null): 'guitar' | 'shoes' | null {
-  return act === 'guitar' ? 'guitar' : act === 'walk' ? 'shoes' : null;
+ * guitar to play it, wears the shoes to walk, and takes a book off the shelf to read. */
+export function inUse(act: Act | null): 'guitar' | 'shoes' | 'book' | null {
+  return act === 'guitar' ? 'guitar' : act === 'walk' ? 'shoes' : act === 'read' ? 'book' : null;
+}
+
+/** The red of the shoes by the door, which the Character wears out on a walk. */
+export const SHOE_RED: [number, number, number] = [0xd9, 0x47, 0x3f];
+/** The light grey the sheet draws the Character's indoor shoes in. */
+const SHOE_GREY: [number, number, number] = [0xa1, 0xb2, 0xd1];
+
+/**
+ * Repaints the Character's shoes red in `frames` of an RGBA sheet `width` pixels wide, in place: the shoe grey in the
+ * `rows` rows up to each frame's anchor (the feet). The white soles, and the same grey elsewhere on the figure, stay.
+ */
+export function redShoes(data: Uint8ClampedArray, width: number, frames: Frame[], rows = 7) {
+  for (const f of frames) {
+    for (let y = Math.max(f.y, f.y + f.ay - rows + 1); y <= f.y + f.ay; y++) {
+      for (let x = f.x; x < f.x + f.w; x++) {
+        const i = (y * width + x) * 4;
+        if (data[i + 3] && data[i] === SHOE_GREY[0] && data[i + 1] === SHOE_GREY[1] && data[i + 2] === SHOE_GREY[2]) {
+          [data[i], data[i + 1], data[i + 2]] = SHOE_RED;
+        }
+      }
+    }
+  }
 }
 
 export function poseOf(d: Doing): Pose {

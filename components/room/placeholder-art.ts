@@ -226,4 +226,4 @@ function shoes(c: Paint) {
 }
 
 /** How each layer's placeholder is painted, on a transparent W×H canvas. */
-export const PLACEHOLDER: Record<Layer, (c: Paint) => void> = { room, rug, desk, nightstand, calendar, poster, board, bookshelf, bed, cushion, 'guitar-stand': () => {}, guitar, treadmill, shoes };
+export const PLACEHOLDER: Record<Layer, (c: Paint) => void> = { room, rug, desk, nightstand, calendar, poster, board, bookshelf, 'book-gap': () => {}, bed, cushion, 'guitar-stand': () => {}, guitar, treadmill, shoes };
