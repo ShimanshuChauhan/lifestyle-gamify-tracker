@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_RULES as rules, evaluate } from '@/lib/engine';
 import { TZ, at, history, weekly } from '@/lib/engine/testing';
-import { boardNotes, habitLabel, openDailyHabits, planRoom } from './room';
+import { type TimePick, boardNotes, habitLabel, openDailyHabits, pickTime, planRoom, roomAt } from './room';
 
 const NOW = at('2026-12-05');
 const names = (hs: { name: string }[]) => hs.map((h) => h.name);
@@ -53,5 +53,92 @@ describe('The room plan', () => {
   it('labels a weekly Habit with its count for the week, and a done Habit with a tick', () => {
     const records = history().habit('gym', { from: '2026-12-01', name: 'Guitar', target: weekly(4) }).complete('gym', '2026-12-01', '2026-12-05').build();
     expect(habitLabel(evaluate(records, rules, NOW, TZ).today.habits[0])).toBe('✓ Guitar 2/4');
+  });
+});
+
+describe('The room at a time', () => {
+  const records = history().habit('read', { from: '2026-12-01', name: 'Read', action: 'read' }).build();
+  /** Today's room at a local Kolkata wall-clock time on 5 Dec, before 4am counting as the night of 4 Dec. */
+  const roomAtClock = (time: string, override: TimePick | null = null) => {
+    const now = at(time < '04:00' ? '2026-12-06' : '2026-12-05', time);
+    return roomAt(evaluate(records, rules, now, TZ).today, now, TZ, override);
+  };
+
+  it.each([
+    ['03:59', 'night'],
+    ['04:00', 'morning'],
+    ['10:59', 'morning'],
+    ['11:00', 'day'],
+    ['17:59', 'day'],
+    ['18:00', 'night'],
+    ['23:30', 'night'],
+  ])('at %s it is %s', (time, timeOfDay) => {
+    expect(roomAtClock(time).timeOfDay).toBe(timeOfDay);
+  });
+
+  it('reads the clock in the owner’s timezone', () => {
+    const now = at('2026-12-05', '12:00'); // 06:30 in London, 01:30 in New York
+    const view = evaluate(records, rules, now, TZ).today;
+    expect(roomAt(view, now, TZ, null).timeOfDay).toBe('day');
+    expect(roomAt(view, now, 'Europe/London', null).timeOfDay).toBe('morning');
+    expect(roomAt(view, now, 'America/New_York', null).timeOfDay).toBe('night');
+  });
+
+  it.each([
+    ['11:00', 'morning', 0],
+    ['11:15', 'morning', 0.5],
+    ['11:30', 'morning', 1],
+    ['14:00', 'morning', 1],
+    ['18:06', 'day', 0.2],
+    ['04:15', 'night', 0.5],
+    ['03:59', 'day', 1],
+  ])('at %s it blends in from %s by %s over the half hour after a change', (time, from, blend) => {
+    const room = roomAtClock(time);
+    expect(room.from).toBe(from);
+    expect(room.blend).toBeCloseTo(blend);
+  });
+
+  it('places objects and board notes as the plan does, every Habit Due now until Habits have a Time of Day', () => {
+    const records = history()
+      .habit('novel', { from: '2026-12-01', name: 'Novel', action: 'read' })
+      .habit('call', { from: '2026-12-01', name: 'Call home', action: 'generic' })
+      .build();
+    const now = at('2026-12-05', '21:00');
+    const room = roomAt(evaluate(records, rules, now, TZ).today, now, TZ, null);
+    expect(room.objects.read).toMatchObject({ name: 'Novel', dueNow: true });
+    expect(room.objects.sleep).toBeUndefined();
+    expect(room.notes).toMatchObject([{ name: 'Call home', dueNow: true }]);
+  });
+
+  it('shows yesterday at Night, with nothing dimmed', () => {
+    const now = at('2026-12-05', '11:10');
+    const room = roomAt(evaluate(records, rules, now, TZ).yesterday, now, TZ, null);
+    expect(room).toMatchObject({ timeOfDay: 'night', blend: 1, objects: { read: { dueNow: true } } });
+  });
+
+  it('shows a manual time pick instead of the clock, at once and with no crossfade', () => {
+    const night = pickTime('night', at('2026-12-05', '09:00'), TZ);
+    expect(roomAtClock('11:10', night)).toMatchObject({ timeOfDay: 'night', blend: 1, overridden: true });
+    expect(roomAtClock('11:10')).toMatchObject({ timeOfDay: 'day', overridden: false });
+  });
+
+  it('keeps a time pick through the night, and lets it lapse when the Day rolls over at 4am', () => {
+    const night = pickTime('night', at('2026-12-05', '09:00'), TZ);
+    expect(roomAtClock('03:59', night)).toMatchObject({ timeOfDay: 'night', overridden: true });
+    const next = at('2026-12-06', '04:00');
+    expect(roomAt(evaluate(records, rules, next, TZ).today, next, TZ, night)).toMatchObject({ timeOfDay: 'morning', blend: 0, overridden: false });
+    const day = pickTime('day', at('2026-12-06', '02:00'), TZ); // picked after midnight, still the Day of 5 Dec
+    expect(roomAtClock('03:00', day)).toMatchObject({ timeOfDay: 'day', overridden: true });
+  });
+
+  it('follows the clock again once Auto is picked', () => {
+    expect(pickTime('auto', at('2026-12-05', '09:00'), TZ)).toBeNull();
+    expect(roomAtClock('09:00', pickTime('auto', at('2026-12-05', '09:00'), TZ))).toMatchObject({ timeOfDay: 'morning', overridden: false });
+  });
+
+  it('shows yesterday at Night even with a time pick in force', () => {
+    const now = at('2026-12-05', '12:00');
+    const room = roomAt(evaluate(records, rules, now, TZ).yesterday, now, TZ, pickTime('morning', now, TZ));
+    expect(room).toMatchObject({ timeOfDay: 'night', overridden: true, objects: { read: { dueNow: true } } });
   });
 });

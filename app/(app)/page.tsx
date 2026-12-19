@@ -4,6 +4,6 @@ import { currentSnapshot } from '@/lib/snapshot';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const { snapshot } = await currentSnapshot();
-  return <Room initial={snapshot} key={`${snapshot.today.day}`} />;
+  const { owner, snapshot } = await currentSnapshot();
+  return <Room initial={snapshot} timezone={owner.timezone} key={`${snapshot.today.day}`} />;
 }

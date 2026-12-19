@@ -15,6 +15,9 @@ export type Target = { kind: 'daily' } | { kind: 'weekly'; times: number };
 /** ISO weekday: 1 = Monday … 7 = Sunday. */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
+/** The part of a Day the room is lit for: Morning from the 4:00am rollover, Day from 11:00, Night from 18:00. */
+export type TimeOfDay = 'morning' | 'day' | 'night';
+
 /** One version of a Habit's definition, in force from `effectiveFrom` until the next version. */
 export interface HabitVersion {
   habitId: string;

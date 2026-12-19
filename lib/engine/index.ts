@@ -4,7 +4,7 @@ export { DEFAULT_HABIT_ACTION, HABIT_ACTIONS, habitActionLabel, isHabitAction } 
 export type { HabitAction } from './habit-actions';
 export { DEFAULT_RULES } from './rules';
 export { evaluate, levelFor } from './evaluate';
-export { addDays, checkRestCap, dayOf, daysBetween, isLoggable, weekdayOf, weekStartOf } from './days';
+export { addDays, checkRestCap, dayOf, daysBetween, isLoggable, minutesIntoDay, weekdayOf, weekStartOf } from './days';
 export type { RestCapResult } from './days';
 export { reminderFor } from './reminder';
 export type { Reminder, ReminderSettings } from './reminder';

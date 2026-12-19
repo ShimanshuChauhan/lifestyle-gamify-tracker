@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'rea
 import { toggleBreak, toggleCompletion, type ActionResult } from '@/app/actions';
 import { DEFAULT_RULES, weekStartOf, type ApplicableCommitment, type Day, type DayView, type DueHabit, type Snapshot } from '@/lib/engine';
 import { moodOf } from '@/lib/format';
-import { BOARD_PLACES, boardNotes, habitLabel, OBJECT_ACTIONS, openDailyHabits, planRoom, type ObjectAction } from '@/lib/room';
+import { BOARD_PLACES, boardNotes, habitLabel, OBJECT_ACTIONS, openDailyHabits, roomAt, type ObjectAction } from '@/lib/room';
 import { CharacterSheet } from '../character-sheet';
 import { burst, buzz, chime } from '../fx';
 import { Hud } from '../hud';
@@ -73,7 +73,7 @@ function useFit(area: React.RefObject<HTMLDivElement | null>) {
   return scale;
 }
 
-export function Room({ initial }: { initial: Snapshot }) {
+export function Room({ initial, timezone }: { initial: Snapshot; timezone: string }) {
   const [snapshot, setSnapshot] = useState(initial);
   const [mode, setMode] = useState<Mode>('today');
   const [sheet, setSheet] = useState(false);
@@ -90,7 +90,8 @@ export function Room({ initial }: { initial: Snapshot }) {
   const scale = useFit(area);
 
   const view = mode === 'today' ? snapshot.today : snapshot.yesterday;
-  const plan = planRoom(view);
+  // The Menu's time pick comes later (#6); until then the room follows the clock.
+  const plan = roomAt(view, new Date(), timezone, null);
   const board = boardNotes(plan.notes);
   const present: Scene['present'] = Object.fromEntries(OBJECT_ACTIONS.map((a) => [a, !!plan.objects[a]]));
   const done: Scene['done'] = Object.fromEntries(OBJECT_ACTIONS.map((a) => [a, !!plan.objects[a]?.completed]));
