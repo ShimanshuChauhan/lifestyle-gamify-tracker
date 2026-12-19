@@ -2,7 +2,7 @@
 
 **Question:** does the one top-down bedroom at 180×320 art pixels, with Morning / Day / Night lighting, the MENU panel and the dark-panel HUD and tab bar, look right before the real room is rebuilt? (Issue #7, spec #6.)
 
-**Answer:** _to be filled in by the owner._
+**Answer (owner, 2026-12-19):** approved to go ahead. The placement of every object looks good. The placeholder art drawn in code is far below the reference look. It is only a stand-in: the real room needs real pixel-art images (the route is still open: owner-generated with prompts, a licensed asset pack, or an image API). The open questions below were not answered one by one, so the real build keeps the prototype's choices: the fade starts at the boundary, a pulsing outline plus dimming, a green ✓, the real clock in the bubble, one TIME list in a card over the room, text tabs with the arrow, a night-sky desktop backdrop, and these three poses.
 
 ## How to run
 
