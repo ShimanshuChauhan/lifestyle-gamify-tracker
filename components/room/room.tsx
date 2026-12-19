@@ -11,21 +11,18 @@ import { DEFAULT_RULES, weekStartOf, type ApplicableCommitment, type Day, type D
 import { moodOf } from '@/lib/format';
 import { lightingOf } from '@/lib/lighting';
 import { habitLabel, keptTimePick, OBJECT_ACTIONS, pickTime, type ObjectAction, type RoomHabit, openDailyHabits, roomAt, TIME_PICK_KEY, type TimePick } from '@/lib/room';
-import { clockText, fitScale, H, IDLE, NIGHTSTAND, STAND, TARGETS, W, type Box, type Pt } from '@/lib/room-layout';
+import { ACT_MS, homeOf, placeOf, poseOf, type Act } from '@/lib/character-sprites';
+import { clockText, fitScale, H, NIGHTSTAND, TARGETS, W, type Box, type Pt } from '@/lib/room-layout';
 import { CharacterSheet } from '../character-sheet';
 import { burst, buzz, chime } from '../fx';
 import { Hud } from '../hud';
 import { Menu, type TimeChoice } from '../menu';
 import { STAT_STYLE } from '../ui';
-import { DURATION, type Act } from './pixels';
-import { characterBox, drawBackdrop, drawRoom, loadRoomArt, type RoomArt, type RoomFrame } from './scene';
+import { characterBox, drawBackdrop, drawRoom, loadCharacterArt, loadRoomArt, type CharacterArt, type RoomArt, type RoomFrame } from './scene';
 
 type Mode = 'today' | 'yesterday';
 /** CSS pixels per art pixel on the stage before it is fitted to the screen; overlays are laid out at this size. */
 const U = 2;
-
-/** Where the Character idles for a Time of Day. At Night it waits by the bed until it can lie in it (#13). */
-const home = (timeOfDay: 'morning' | 'day' | 'night'): Pt => (timeOfDay === 'night' ? STAND.sleep : IDLE[timeOfDay]);
 
 /** Where each object's name label hangs, in art pixels: under the object, or above it along the bottom wall. */
 const LABELS: Record<ObjectAction, { x: number; y: number; align: 'center' | 'right' }> = {
@@ -137,14 +134,17 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
   const backdrop = useRef<HTMLCanvasElement>(null);
   const charHit = useRef<HTMLButtonElement>(null);
   const [art, setArt] = useState<RoomArt | null>(null);
+  const [character, setCharacter] = useState<CharacterArt | null>(null);
   useEffect(() => {
     loadRoomArt().then(setArt, (e: Error) => setError(e.message));
+    loadCharacterArt().then(setCharacter, (e: Error) => setError(e.message));
   }, []);
-  const rest = home(plan.timeOfDay);
-  const anim = useRef({ x: rest.x, y: rest.y, path: [] as Pt[], pending: null as Act | null, acting: null as Act | null, actStart: 0, last: 0 });
+  const rest = homeOf(plan.timeOfDay, c.exhausted);
+  const anim = useRef({ x: rest.x, y: rest.y, heading: { dx: 0, dy: 1 }, path: [] as Pt[], pending: null as Act | null, acting: null as Act | null, actStart: 0, last: 0 });
   const mark = (h: RoomHabit) => ({ dueNow: h.dueNow, done: h.completed });
-  const frame: Omit<RoomFrame, 't' | 'char'> & { home: Pt } = {
+  const frame: Omit<RoomFrame, 't' | 'char'> & { home: Pt; timeOfDay: typeof plan.timeOfDay; exhausted: boolean } = {
     art,
+    character,
     light: lightingOf(plan),
     objects: Object.fromEntries(OBJECT_ACTIONS.flatMap((a) => (plan.objects[a] ? [[a, mark(plan.objects[a])]] : []))),
     notes: plan.notes.map(mark),
@@ -153,6 +153,8 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
     yesterday: mode === 'yesterday',
     mood: moodOf(c.hp, c.exhausted),
     home: rest,
+    timeOfDay: plan.timeOfDay,
+    exhausted: c.exhausted,
   };
   const live = useRef(frame);
   live.current = frame;
@@ -164,7 +166,7 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
     const l = live.current;
     const dt = Math.max(0, Math.min(50, now - a.last)); // the first frame can report a time before the effect started
     a.last = now;
-    if (a.acting && now - a.actStart > DURATION[a.acting]) a.acting = null;
+    if (a.acting && now - a.actStart > ACT_MS[a.acting]) a.acting = null;
     // Idle and away from home (after an Action, or when the Time of Day changed): walk back.
     if (!a.acting && !a.pending && !a.path.length && (a.x !== l.home.x || a.y !== l.home.y)) a.path = [l.home];
     let moving = false;
@@ -175,6 +177,7 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
       const dy = next.y - a.y;
       const dist = Math.hypot(dx, dy);
       const step = (dt / 1000) * 70;
+      if (dist > 0) a.heading = { dx, dy };
       if (dist > step && dist > 0) {
         a.x += (dx / dist) * step;
         a.y += (dy / dist) * step;
@@ -190,12 +193,15 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
       a.pending = null;
       a.actStart = now;
     }
-    drawRoom(ctx, { ...l, t: now, char: { x: a.x, y: a.y, moving, acting: a.acting, actT: a.acting ? now - a.actStart : 0 } });
-    // What the Character is doing, for tests and screenshots to wait on.
+    const actT = a.acting ? now - a.actStart : 0;
+    const pose = poseOf({ x: a.x, y: a.y, moving, heading: a.heading, acting: a.acting, actT, t: now, timeOfDay: l.timeOfDay, exhausted: l.exhausted });
+    drawRoom(ctx, { ...l, t: now, char: { x: a.x, y: a.y, moving, acting: a.acting, actT, pose } });
+    // What the Character is doing and the animation drawn, for tests and screenshots to wait on.
     ctx.canvas.dataset.act = a.acting ?? (moving ? 'moving' : 'idle');
+    ctx.canvas.dataset.anim = pose.anim;
     const b = charHit.current;
     if (b) {
-      const box = characterBox(a.x, a.y);
+      const box = characterBox(pose);
       Object.assign(b.style, { left: `${box.x * U}px`, top: `${box.y * U}px`, width: `${box.w * U}px`, height: `${box.h * U}px` });
     }
     // The night sky behind the room on a wide screen, drawn at a quarter of the window's size and scaled up.
@@ -221,9 +227,11 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [reduced]);
-  // With reduced motion the room is a still picture, redrawn when something changes.
+  // With reduced motion the room is a still picture, redrawn when something changes, with the Character at rest.
   useEffect(() => {
-    if (reduced) paintRef.current(0);
+    if (!reduced) return;
+    Object.assign(anim.current, { x: rest.x, y: rest.y, path: [], pending: null, acting: null });
+    paintRef.current(0);
   });
 
   /** Sends the Character to perform an Action; a new one cuts off whatever it was doing. Nothing queues. */
@@ -231,7 +239,8 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
     if (reduced) return;
     const a = anim.current;
     a.acting = null;
-    a.path = act === 'slump' ? [] : [STAND[act]];
+    const place = placeOf(act);
+    a.path = place ? [place] : [];
     a.pending = act;
   };
   /** Stops an Action whose Completion was just removed, and sends the Character home. */

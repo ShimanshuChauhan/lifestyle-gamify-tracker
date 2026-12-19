@@ -5,9 +5,9 @@
 import { rgbCss, type Lighting, type Rgb } from '@/lib/lighting';
 import type { Mood } from '@/lib/format';
 import type { ObjectAction } from '@/lib/room';
-import { artFile, GLASS, H, LAMP, LAYERS, NOTE_SLOTS, OBJECT_LAYER, TARGETS, W, type Box, type Layer, type Pt } from '@/lib/room-layout';
-import { isoCharacter, isoReader } from './iso-char';
-import { effects, O, r, type Act } from './pixels';
+import { frameAt, parseSprites, type Act, type Pose, type Sprites } from '@/lib/character-sprites';
+import { artFile, GLASS, H, IDLE, LAMP, LAYERS, NOTE_SLOTS, OBJECT_LAYER, TARGETS, W, type Box, type Layer } from '@/lib/room-layout';
+import { DROP, effects, glyph, O, r, SPARK } from './pixels';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -42,12 +42,33 @@ export async function loadRoomArt(): Promise<RoomArt> {
   return Object.fromEntries(entries) as RoomArt;
 }
 
+/** The Character's sprite sheet: the image, and its frames from character.json. */
+export type CharacterArt = { image: CanvasImageSource; sprites: Sprites };
+
+/** Loads the Character's sheet once, refusing a sheet that lacks an animation the room plays. */
+export async function loadCharacterArt(): Promise<CharacterArt> {
+  const [image, json] = await Promise.all([
+    new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Missing Character art: /art/character.png'));
+      img.src = '/art/character.png';
+    }),
+    fetch('/art/character.json').then((res) => {
+      if (!res.ok) throw new Error('Missing Character art: /art/character.json');
+      return res.json() as Promise<unknown>;
+    }),
+  ]);
+  return { image, sprites: parseSprites(json) };
+}
+
 /** A Habit in the room as the canvas needs it. */
 export type Marked = { dueNow: boolean; done: boolean };
 
 export type RoomFrame = {
   t: number;
   art: RoomArt | null;
+  character: CharacterArt | null;
   light: Lighting;
   /** Objects with a Habit. The bed and the bookshelf are furniture and drawn either way; the rest only with a Habit. */
   objects: Partial<Record<ObjectAction, Marked>>;
@@ -58,7 +79,8 @@ export type RoomFrame = {
   /** Yesterday: nothing glows, as nothing is filtered by today's clock. */
   yesterday: boolean;
   mood: Mood;
-  char: { x: number; y: number; moving: boolean; acting: Act | null; actT: number };
+  /** Where the Character is and what it is doing, and the pose that draws it (lib/character-sprites.ts). */
+  char: { x: number; y: number; moving: boolean; acting: Act | null; actT: number; pose: Pose };
 };
 
 /** Furniture drawn whether or not a Habit uses it. */
@@ -66,8 +88,6 @@ const ALWAYS: Layer[] = ['room', 'rug', 'desk', 'nightstand', 'bed', 'bookshelf'
 const ACTION_OF = Object.fromEntries(Object.entries(OBJECT_LAYER).map(([a, l]) => [l, a])) as Partial<Record<Layer, ObjectAction>>;
 const dimmed = (m: Marked | undefined) => !!m && !m.dueNow && !m.done;
 
-const PILLOW: Pt = { x: 27, y: 66 };
-const DOORWAY: Pt = { x: 39, y: 300 };
 
 export function drawRoom(c: Ctx, f: RoomFrame) {
   c.imageSmoothingEnabled = false;
@@ -115,6 +135,16 @@ export function drawRoom(c: Ctx, f: RoomFrame) {
     }
     c.globalAlpha = L.lamp;
     r(c, LAMP.x - 3, LAMP.y + 5, 7, 2, '#ffe9a8');
+    c.globalAlpha = 1;
+  }
+  // The phone's glow on the face in bed, after the tint so it stays bright in the dark.
+  if (f.char.pose.anim === 'bed') {
+    const { x, y } = f.char.pose.at;
+    const flicker = 0.85 + 0.15 * Math.sin(f.t / 260);
+    for (const [rad, a] of [[10, 0.08], [6, 0.12], [3, 0.2]] as const) {
+      c.globalAlpha = a * flicker;
+      disc(c, Math.round(x), Math.round(y) + 3, rad, Math.round(rad * 0.7), '#8ff3ff');
+    }
     c.globalAlpha = 1;
   }
   c.globalCompositeOperation = 'source-over';
@@ -200,19 +230,43 @@ function notes(c: Ctx, list: Marked[]) {
 
 // ---------------- the Character ----------------
 
-// The Character is the existing sprite, standing in until the top-down Character (#13). Reading and sleeping were
-// drawn with the old room's stool and bed, so here reading uses the reader pose and sleep stands by the bed.
+// The Character is a frame of the sprite sheet, its anchor on the pose's point, then the particles of its Action and
+// a mark for its mood over its head.
 function character(c: Ctx, f: RoomFrame) {
+  const { pose } = f.char;
+  let top = pose.at.y - 30;
+  if (f.character) {
+    const fr = frameAt(f.character.sprites, pose.anim, pose.ms);
+    const x = Math.round(pose.at.x) - fr.ax;
+    const y = Math.round(pose.at.y) - fr.ay;
+    c.drawImage(f.character.image, fr.x, fr.y, fr.w, fr.h, x, y, fr.w, fr.h);
+    top = y + 2;
+  }
   const scene = { t: f.t, light: f.light, present: {}, done: {}, calendar: false, poster: false, board: 0, mood: f.mood, char: f.char };
-  const { x, y, acting } = f.char;
-  if (acting === 'read') isoReader(c, x - 6, y, f.t);
-  else if (acting === 'sleep') isoCharacter(c, { ...scene, char: { ...f.char, acting: null } });
-  else isoCharacter(c, scene);
-  effects(c, scene, [PILLOW.x, PILLOW.y], [DOORWAY.x, DOORWAY.y]);
+  effects(c, scene, [IDLE.night.x, IDLE.night.y]);
+  if (!f.char.acting && !f.char.moving) mood(c, f.mood, Math.round(pose.at.x), Math.round(top), f.t);
 }
 
-/** Where the Character's tap target goes, around its feet at `x`, `y`. */
-export const characterBox = (x: number, y: number): Box => ({ x: x - 7, y: y - 28, w: 14, h: 28 });
+/** The mood over the Character's head when it rests: tired dots when Exhausted, a sweat drop when low, a sparkle when great. */
+function mood(c: Ctx, m: Mood, x: number, top: number, t: number) {
+  if (m === 'exhausted') {
+    const n = Math.floor(t / 500) % 4;
+    for (let i = 0; i < n; i++) glyph(c, ['x'], x + 6 + i * 3, top - 3, '#fff');
+  } else if (m === 'low') {
+    glyph(c, DROP, x + 7, top + 2 + (Math.floor(t / 300) % 3), '#8fd3f4');
+  } else if (m === 'great' && Math.floor(t / 900) % 3 === 0) {
+    glyph(c, SPARK, x + 8, top - 2, '#ffe066');
+  }
+}
+
+/** Where the Character's tap target goes for its pose: its head on the pillow in bed, its body on the floor, else its figure. */
+export function characterBox({ anim, at }: Pose): Box {
+  const x = Math.round(at.x);
+  const y = Math.round(at.y);
+  if (anim === 'bed') return { x: x - 6, y: y - 9, w: 12, h: 12 };
+  if (anim === 'exhausted') return { x: x - 12, y: y - 12, w: 24, h: 12 };
+  return { x: x - 7, y: y - 28, w: 14, h: 28 };
+}
 
 // ---------------- marks ----------------
 

@@ -19,7 +19,7 @@ The room and each piece of furniture are separate PNG layers in `public/art/room
 
 The first PNGs are placeholders drawn in code (`components/room/placeholder-art.ts`) and exported once with `pnpm art:placeholders`. The owner's verdict on the prototype was that this placeholder art is far below the reference look, so final art will replace it, from the prompts in `docs/art/room.md` or another source.
 
-Until the top-down Character sheet (#13), the Character is the existing sprite and its Action animations, walking to the new places.
+The Character is a sprite sheet too (`public/art/character.png` and `.json`, #13), drawn in code on top because where it stands and what it does change. The sheet's JSON is checked on load: every animation the room plays must be there. Its idle pose follows the Time of Day, and an Action plays its animation at its object (`lib/character-sprites.ts`). Replacing the sheet with final art is a file drop, like the room layers.
 
 ## Considered Options
 

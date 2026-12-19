@@ -38,6 +38,30 @@ The transparent sheet `public/art/character.png` uses 40×36 cells. In `public/a
 
 Run `python3 scripts/character-art.py` with Pillow 10.1+ to regenerate both files and the [4× animation and room preview](character-preview.png).
 
+The app refuses a sheet that lacks any of these animations, a frame's anchor or a frame rate (`lib/character-sprites.ts`):
+
+| Animation | When it plays | Where its anchor goes | Frames |
+| --- | --- | --- | --- |
+| `stretch` | idle in the Morning | `IDLE.morning`, beside the bed | 2 |
+| `desk` | idle by Day, back to the viewer | `IDLE.day`, on the desk chair | 2 |
+| `bed` | idle at Night, and the sleep Action, with a phone; the app adds the phone's glow | `IDLE.night`, the pillow | 2 |
+| `walk-down`, `walk-up`, `walk-left`, `walk-right` | walking between places, facing the way it goes; also the walk Action, out to the door from the shoes and back | the feet | 4 each |
+| `read` | the read Action | `STAND.read`, by the bookshelf | 2 |
+| `guitar` | the guitar Action | `STAND.guitar`, beside the stand | 2 |
+| `meditate` | the meditate Action, cross-legged | `STAND.meditate`, the cushion | 2 |
+| `run` | the treadmill Action, facing the console | `STAND.treadmill`, on the belt | 4 |
+| `generic` | a generic Habit's Action, holding a note | `STAND.generic`, below the board | 2 |
+| `idle-down` | slumping after a broken Commitment | where it stands | 2 |
+| `exhausted` | resting while Exhausted, lying on the floor | by the bed | 1 |
+
+### Character prompts
+
+Generate the whole sheet in one image so the frames match, then cut it to 40×36 cells and write the JSON anchors as above.
+
+> Pixel art sprite sheet of one young person with short messy dark navy hair, a royal blue long-sleeve top, dark blue trousers and white socks, top-down 3/4 view matching a cosy 16-bit bedroom, crisp hard pixel edges, no anti-aliasing, dark purple-brown outline, about 16 colours, on a transparent background, each frame in a 40×36 pixel cell, the figure about 28 pixels tall. Rows: standing facing down breathing (2 frames); stretching with both arms up (2); seen from behind sitting at a desk typing (2); lying in bed under an orange checked blanket with only the head and hands showing, holding a glowing phone over the face (2); standing reading an open book (2); playing an orange acoustic guitar at the hip (2); sitting cross-legged on a cushion with eyes closed (2); holding up a sticky note (2); walking down, up, left and right (4 frames each); running to the right (4); lying face down on the floor, exhausted (1). Same character, same scale and same light in every frame.
+
+Negative prompt (if supported): *blurry, anti-aliased, 3D render, isometric diamond grid, different outfits between frames, background, floor, furniture except the blanket, text, watermark, drop shadows.*
+
 ## Making the art
 
 One way that keeps the pieces consistent:

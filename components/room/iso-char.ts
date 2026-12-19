@@ -1,4 +1,5 @@
-// The Character for the room, drawn for the isometric view: three-quarter view, turned about 45 degrees like the
+// The code-drawn Character, now only the small portrait (components/pixel-character.tsx); the room draws the sprite
+// sheet instead (lib/character-sprites.ts). Drawn for the old isometric view: three-quarter view, turned about 45 degrees like the
 // furniture. Every grid faces down-right; facing down-left is the same grid mirrored. A few poses (the treadmill,
 // walking away) need the back, which is a second hand-drawn set facing up-right.
 import { O, type Scene } from './pixels';
@@ -467,75 +468,4 @@ function collapsed(c: Ctx, x: number, y: number, t: number) {
   c.fillRect(Math.round(x) - 18, Math.round(y) - 1, 30, 2);
   c.fillRect(Math.round(x) - 16, Math.round(y) + 1, 26, 1);
   paint(c, b, Math.round(x) - w / 2 - 3, Math.round(y) - b.length + 1, true);
-}
-
-// Sitting on the stool with an open book, facing down-right. (x, y) is the middle of the seat.
-// The book is held up under the chin so the bent legs show below it; the pages turn now and then and the head nods.
-const LEGS_SEATED = [
-  '....oppppPPPoo....',
-  '....oqqqqqqqPPo...',
-  '.....oqqqqqqqPPo..',
-  '......oooooooqPPo.',
-  '............oqpPo.',
-  '............oqpPo.',
-  '............oqpPo.',
-  '...........obbBBo.',
-  '...........oooooo.',
-];
-const BOOK = [
-  '.oooo.oooo.',
-  'owwwwowwwxo',
-  'owxwxowxwxo',
-  'owwwwowwwxo',
-  'oRRRRoRRRRo',
-  '.ooooooooo.',
-];
-// a page lifting off the right-hand side
-const BOOK_TURN = [
-  '.oooo.ooo..',
-  'owwwwowwwoo',
-  'owxwxowwwwo',
-  'owwwwowxwxo',
-  'oRRRRoRRRRo',
-  '.ooooooooo.',
-];
-export function isoReader(c: Ctx, x: number, y: number, t: number) {
-  const turning = t % 2400 < 300;
-  const nod = Math.floor(t / 700) % 2;
-  const b = blank(FIG_W, FIG_H);
-  const ty = 12; // torso top; the hips sit on the seat at row ty + 6
-  stamp(b, LEGS_SEATED, PX, ty + 6);
-  stamp(b, TORSO, PX, ty);
-  const hy = ty - 12 + nod;
-  stamp(b, HEAD, PX, hy);
-  for (const [i, j, ch] of FACES.down) b[hy + j][PX + i] = ch;
-  stamp(b, turning ? BOOK_TURN : BOOK, PX + 4, ty + 1);
-  stamp(b, ['.oo', 'osso', '.oo'], PX + 2, ty + 2); // near hand on the left edge of the book
-  stamp(b, ['oo.', 'sso', 'oo.'], PX + 14, ty + 2); // far hand on the right edge
-  paint(c, b, Math.round(x) - FIG_W / 2, Math.round(y) - (ty + 6), false);
-}
-
-// Asleep: the head on the pillow at the normal size, the blanket pulled up to the chin.
-// (x, y) is the chin; the bed has drawn the blanket already, and this adds the fold of it under the chin.
-const FOLD = [
-  '..oooooooooooo..',
-  '.oAAAAAAAAAAAAAo',
-  'oaaaaaaaaaaaaaao',
-  '.oooooooooooooo.',
-];
-const BLANKET: Record<string, string> = { A: '#7fa5cc', a: '#4f7cac' };
-export function isoSleeper(c: Ctx, x: number, y: number, breath = 0) {
-  const b = blank(18, 16);
-  stamp(b, HEAD, 1, 0);
-  for (const [i, j, ch] of FACES.closed) b[j][1 + i] = ch;
-  stamp(b, FOLD, 1, 12 - breath);
-  const x0 = Math.round(x) - 9;
-  const y0 = Math.round(y) - 12;
-  b.forEach((row, j) =>
-    row.forEach((ch, i) => {
-      if (ch === '.') return;
-      c.fillStyle = BLANKET[ch] ?? PAL[ch];
-      c.fillRect(x0 + i, y0 + j, 1, 1);
-    }),
-  );
 }

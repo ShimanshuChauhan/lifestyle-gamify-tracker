@@ -41,11 +41,14 @@ export const STAND: Record<Act, Pt> = {
   generic: { x: 122, y: 98 },
 };
 
-/** The Character's idle place for each Time of Day: stretching by the bed, at the desk, and in bed at Night. */
+/**
+ * The Character's idle place for each Time of Day, where its sprite's anchor goes (lib/character-sprites.ts): its feet
+ * by the bed in the Morning, on the desk chair by Day, and at Night the pillow, in the middle of the bed (4, 52, 46×90).
+ */
 export const IDLE: Record<'morning' | 'day' | 'night', Pt> = {
   morning: { x: 62, y: 136 },
   day: { x: 122, y: 80 },
-  night: { x: 24, y: 75 },
+  night: { x: 27, y: 75 },
 };
 
 /** The floor the furniture takes, which the Character walks around rather than through. */
