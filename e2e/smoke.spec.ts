@@ -44,10 +44,21 @@ test('sign in, log a Habit by tapping its object in the room, undo it, find the 
   await expect(page.getByRole('region', { name: 'This week' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Read 20 min', exact: true })).toHaveCount(0);
 
+  // The current tab is marked with the orange arrow cursor, and only the current one.
+  const tabs = page.getByRole('navigation');
+  const expectCurrentTab = async (name: string) => {
+    const tab = tabs.getByRole('link', { name, exact: true });
+    await expect(tab).toHaveAttribute('aria-current', 'page');
+    await expect(tab.locator('[data-cursor]')).toBeVisible();
+    await expect(tabs.locator('[data-cursor]')).toHaveCount(1);
+  };
+  await expectCurrentTab('Progress');
+
   // The other screens render for a real owner.
   for (const [link, heading] of [['Shop', 'Shop'], ['Manage', 'Manage']]) {
     await page.getByRole('link', { name: link }).click();
     await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible();
+    await expectCurrentTab(link);
   }
 
   // Give the reading Habit a Time of Day other than now in Manage: its object is dimmed, yet can still be logged.
@@ -87,8 +98,12 @@ test('sign in, log a Habit by tapping its object in the room, undo it, find the 
 
   await openMenu();
   await expect(time('Auto')).toHaveAttribute('aria-checked', 'true');
+  await expect(time('Auto').locator('[data-cursor]')).toBeVisible();
   await time('Night').click();
   await expect(time('Night')).toHaveAttribute('aria-checked', 'true');
+  // The current TIME carries the orange arrow cursor, and only it.
+  await expect(time('Night').locator('[data-cursor]')).toBeVisible();
+  await expect(menu.getByRole('radiogroup').locator('[data-cursor]')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await expect(book).toHaveAccessibleDescription('Not due now');
