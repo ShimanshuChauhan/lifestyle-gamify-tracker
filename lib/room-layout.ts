@@ -84,7 +84,7 @@ export const clockText = (now: Date, timezone: string) =>
  * in `room`: the sky is drawn in code behind it, and the lighting, the notes on the board and the Character in code
  * on top. Replace a file in public/art/room/ to change a piece; docs/art/room.md has the list and the prompts.
  */
-export const LAYERS = ['room', 'rug', 'desk', 'nightstand', 'calendar', 'poster', 'board', 'bookshelf', 'bed', 'cushion', 'guitar', 'treadmill', 'shoes'] as const;
+export const LAYERS = ['room', 'rug', 'desk', 'nightstand', 'calendar', 'poster', 'board', 'bookshelf', 'bed', 'cushion', 'guitar-stand', 'guitar', 'treadmill', 'shoes'] as const;
 export type Layer = (typeof LAYERS)[number];
 
 /** The layer that is each Habit object. */

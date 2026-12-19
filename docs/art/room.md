@@ -26,6 +26,7 @@ Positions are in art pixels from the top-left: x, y, width, height. Keep each pi
 | `bookshelf.png` | Four shelves of books | 135, 7, 41, 73 | always |
 | `bed.png` | Pillow, wood frame and orange checked quilt | 5, 83, 59, 106 | always |
 | `cushion.png` | Plum zafu | 77, 196, 26, 18 | a Habit uses Meditate |
+| `guitar-stand.png` | The guitar's tripod stand alone, drawn under the guitar; it stays, empty, while the Character plays the guitar | same box as the guitar | a Habit uses Guitar |
 | `guitar.png` | Acoustic guitar in a tripod cradle | 143, 165, 32, 61 | a Habit uses Guitar |
 | `treadmill.png` | Running belt with raised handrails and console on the right | 86, 241, 88, 57 | a Habit uses Treadmill |
 | `shoes.png` | Red lace-up trainers beside the doormat | 54, 272, 29, 21 | a Habit uses Walk |
@@ -36,7 +37,7 @@ The Character stretches at (88, 161), sits at (136, 151) and sleeps at (34, 105)
 
 See the [4× room preview](room-preview.png) for all idle and action spots in daylight and the phone glow in bed at Night. The proof shows all layers with sample notes and approximate lighting. The app adds live labels, effects and habit status.
 
-The board's notes, the clock bubble, the ✓ marks, the Due-now outlines and the Character are drawn by the app and are not in these layers.
+While the Character plays the guitar the `guitar` layer is left out (the stand stays), and while it is out on a walk the `shoes` layer is left out: it is holding the guitar or wearing the shoes. The board's notes, the clock bubble, the ✓ marks, the Due-now outlines and the Character are drawn by the app and are not in these layers.
 
 ## Character
 

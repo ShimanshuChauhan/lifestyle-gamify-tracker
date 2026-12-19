@@ -332,8 +332,9 @@ def cushion():
     return c
 
 
-def guitar():
-    c = C(30, 59)
+def guitar_stand(c=None):
+    """The tripod stand alone: drawn under the guitar, and left empty while the Character plays the guitar."""
+    c = c or C(30, 59)
     d = ImageDraw.Draw(c.im)
     for x in (1, 28):
         d.line((14, 38, x, 56), metal[0], 4)
@@ -342,6 +343,11 @@ def guitar():
     c.rect(13, 20, 4, 37, metal[0])
     c.rect(8, 19, 14, 4, metal[1])
     c.hl(9, 19, 12, metal[3])
+    return c
+
+
+def guitar():
+    c = guitar_stand()
     # Sculpt both bouts and the waist, with binding over a rosewood rim.
     widths = [
         4,
@@ -478,6 +484,7 @@ walls()
 layer("bookshelf", bookshelf(), 135, 7)
 layer("bed", bed(), 5, 83)
 layer("cushion", cushion(), 77, 196, 2)
+layer("guitar-stand", guitar_stand(), 143, 165)
 layer("guitar", guitar(), 143, 165)
 layer("treadmill", treadmill(), 86, 241)
 layer("shoes", shoes(), 54, 272, 1)

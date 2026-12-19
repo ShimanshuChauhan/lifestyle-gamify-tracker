@@ -64,7 +64,7 @@ export function frameAt(sprites: Sprites, anim: Anim, ms: number): Frame {
 export type Act = HabitAction | 'slump';
 
 /** How long each Action plays, in ms. */
-export const ACT_MS: Record<Act, number> = { walk: 2400, treadmill: 2200, sleep: 2200, meditate: 2200, read: 2200, guitar: 2200, generic: 1300, slump: 1600 };
+export const ACT_MS: Record<Act, number> = { walk: 4000, treadmill: 2200, sleep: 2200, meditate: 2200, read: 2200, guitar: 2200, generic: 1300, slump: 1600 };
 
 /** The doormat, where a walk heads out from the shoes. */
 export const DOOR: Pt = { x: 39, y: 302 };
@@ -100,17 +100,27 @@ export type Doing = {
   exhausted: boolean;
 };
 
-/** What to draw: an animation, the room point its anchor goes on, and how far into it. */
-export type Pose = { anim: Anim; at: Pt; ms: number };
+/** What to draw: an animation, the room point its anchor goes on, and how far into it. `away`: out of the room, drawn not at all. */
+export type Pose = { anim: Anim; at: Pt; ms: number; away?: boolean };
+
+/** The share of a walk spent going to the door, and coming back from it; the rest is out of the room. */
+const WALK_LEG = 0.3;
+
+/** The room object the Character takes with it while it performs an Action, so the room shows it gone: it holds the
+ * guitar to play it and wears the shoes to walk. */
+export function inUse(act: Act | null): 'guitar' | 'shoes' | null {
+  return act === 'guitar' ? 'guitar' : act === 'walk' ? 'shoes' : null;
+}
 
 export function poseOf(d: Doing): Pose {
   const here = { x: d.x, y: d.y };
   if (d.acting === 'walk') {
-    // Out to the door and back: k goes 0 → 1 → 0 over the Action.
-    const half = ACT_MS.walk / 2;
-    const out = d.actT < half;
-    const k = out ? d.actT / half : Math.max(0, 2 - d.actT / half);
+    // Shoes on, out of the door, out of the room for a while, and back: k goes 0 → 1, stays out, then 1 → 0.
+    const p = d.actT / ACT_MS.walk;
     const to = { dx: DOOR.x - here.x, dy: DOOR.y - here.y };
+    if (p > WALK_LEG && p < 1 - WALK_LEG) return { anim: walkAnim(to), at: DOOR, ms: d.actT, away: true };
+    const out = p <= WALK_LEG;
+    const k = out ? p / WALK_LEG : Math.max(0, (1 - p) / WALK_LEG);
     return {
       anim: walkAnim(out ? to : { dx: -to.dx, dy: -to.dy }),
       at: { x: here.x + to.dx * k, y: here.y + to.dy * k },

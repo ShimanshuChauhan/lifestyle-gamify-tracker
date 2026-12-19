@@ -5,7 +5,7 @@
 import { rgbCss, type Lighting, type Rgb } from '@/lib/lighting';
 import type { Mood } from '@/lib/format';
 import type { ObjectAction } from '@/lib/room';
-import { frameAt, parseSprites, type Act, type Pose, type Sprites } from '@/lib/character-sprites';
+import { frameAt, inUse, parseSprites, type Act, type Pose, type Sprites } from '@/lib/character-sprites';
 import { artFile, GLASS, H, IDLE, LAMP, LAYERS, NOTE_SLOTS, OBJECT_LAYER, TARGETS, W, type Box, type Layer } from '@/lib/room-layout';
 import { DROP, effects, glyph, O, r, SPARK } from './pixels';
 
@@ -98,8 +98,11 @@ export function drawRoom(c: Ctx, f: RoomFrame) {
 
   sky(c, L, f.t);
   if (f.art) {
+    const taken = inUse(f.char.acting);
     for (const layer of LAYERS) {
-      const action = ACTION_OF[layer];
+      if (layer === taken) continue;
+      // The guitar's stand goes with the guitar, and stays when the Character takes the guitar to play it.
+      const action = layer === 'guitar-stand' ? 'guitar' : ACTION_OF[layer];
       const shown =
         ALWAYS.includes(layer) || (action ? !!f.objects[action] : layer === 'calendar' ? f.calendar : layer === 'poster' ? f.poster : layer === 'board' ? f.notes.length > 0 : true);
       if (!shown) continue;
@@ -234,6 +237,7 @@ function notes(c: Ctx, list: Marked[]) {
 // a mark for its mood over its head.
 function character(c: Ctx, f: RoomFrame) {
   const { pose } = f.char;
+  if (pose.away) return;
   let top = pose.at.y - 30;
   if (f.character) {
     const fr = frameAt(f.character.sprites, pose.anim, pose.ms);

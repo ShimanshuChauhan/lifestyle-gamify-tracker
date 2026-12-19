@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { ACT_MS, DOOR, frameAt, homeOf, parseSprites, placeOf, poseOf, walkAnim, type Doing } from './character-sprites';
+import { ACT_MS, DOOR, frameAt, homeOf, inUse, parseSprites, placeOf, poseOf, walkAnim, type Doing } from './character-sprites';
 import { IDLE, STAND } from './room-layout';
 
 const shipped = () => JSON.parse(readFileSync(path.join(process.cwd(), 'public/art/character.json'), 'utf8'));
@@ -101,12 +101,23 @@ describe('What the Character is drawn doing', () => {
     expect(placeOf('slump')).toBeNull();
   });
 
-  it('walks out to the door from the shoes and back for a walk', () => {
+  it('puts the shoes on and goes out of the door for a walk, then comes back', () => {
     const at = (actT: number) => poseOf(idle({ ...STAND.walk, acting: 'walk', actT }));
     expect(at(0).at).toEqual(STAND.walk);
-    expect(at(ACT_MS.walk / 2).at).toEqual(DOOR);
+    expect(at(0).away).toBeFalsy();
+    expect(at(ACT_MS.walk * 0.15).anim).toBe('walk-left');
+    expect(at(ACT_MS.walk * 0.3).at).toEqual(DOOR);
+    // Out of the room for the middle of the walk.
+    expect(at(ACT_MS.walk * 0.5).away).toBe(true);
+    expect(at(ACT_MS.walk * 0.85).anim).toBe('walk-right');
+    expect(at(ACT_MS.walk * 0.85).away).toBeFalsy();
     expect(at(ACT_MS.walk).at).toEqual(STAND.walk);
-    expect(at(ACT_MS.walk / 4).anim).toBe('walk-left');
-    expect(at((ACT_MS.walk * 3) / 4).anim).toBe('walk-right');
+  });
+
+  it('takes the object it uses out of the room while it uses it: the guitar to play, the shoes to walk', () => {
+    expect(inUse('guitar')).toBe('guitar');
+    expect(inUse('walk')).toBe('shoes');
+    for (const act of ['read', 'meditate', 'treadmill', 'sleep', 'generic', 'slump'] as const) expect(inUse(act), act).toBeNull();
+    expect(inUse(null)).toBeNull();
   });
 });
