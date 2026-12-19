@@ -32,6 +32,12 @@ Positions are in art pixels from the top-left: x, y, width, height. Keep each pi
 
 The board's notes, the clock bubble, the ✓ marks, the Due-now outlines and the Character are drawn by the app and are not in these layers.
 
+## Character
+
+The transparent sheet `public/art/character.png` uses 40×36 cells. In `public/art/character.json`, each `frames[name]` array lists source rectangles (`x`, `y`, `w`, `h`) in playback order at `fps[name]` frames per second. Draw the crop at `(point.x - ax, point.y - ay)` in room pixels, then scale with nearest-neighbour sampling. The local anchor marks the feet for standing poses, the seat for meditation and the pillow for `bed`. Use the matching `IDLE` points for `stretch`, `desk` and `bed`, and `STAND.treadmill` for `run`.
+
+Run `python3 scripts/character-art.py` with Pillow 10.1+ to regenerate both files and the [4× animation and room preview](character-preview.png).
+
 ## Making the art
 
 One way that keeps the pieces consistent:
