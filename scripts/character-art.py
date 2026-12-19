@@ -411,7 +411,7 @@ def export():
             preview.paste(large, (left + 248 + frame * 210, top + 8), large)
             index += 1
     for j, (name, x, y) in enumerate(
-        [("stretch", 62, 136), ("desk", 122, 80), ("bed", 24, 75)]
+        [("stretch", 80, 161), ("desk", 136, 151), ("bed", 34, 106)]
     ):
         scene = room.copy()
         sprite, (ax, ay) = draw(name, 0)

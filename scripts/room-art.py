@@ -1,206 +1,574 @@
-# Exports the room layers to the contract in docs/art/room.md (180x320, each piece in place).
-import os, sys, random
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from room_art_px import *
-from PIL import Image, ImageDraw
-D=os.path.dirname(os.path.abspath(__file__)); OUT=sys.argv[1] if len(sys.argv)>1 else f"{D}/export"
-os.makedirs(OUT,exist_ok=True)
-W,H=180,320
-R=random.Random(11)
-WOOD=['#3a2419','#57361f','#7a4e2f','#9a6a42','#b98a5c']
-FLOOR=['#3d2a22','#5e4232','#684a39','#71523f','#7c5c48','#8a6a54']
-WALLC=['#232f5e','#2b3a73','#33458a','#3c519e','#4a60b2']
-ORNG=['#7a2f16','#a8461f','#cc5f2c','#e57d3e','#f59c5a']
-SHEET=['#6d7499','#959cc0','#bfc4de','#e3e6f4','#ffffff']
-TEAL=['#10333b','#174a53','#20626c','#2c7c86','#3e979f']
-METAL=['#1d1f28','#2c2f3c','#3e4254','#565b72','#7a809a']
-DARK='#120d1a'
-def layer(name, sprite, x, y):
-    im=Image.new('RGBA',(W,H),(0,0,0,0)); im.alpha_composite(sprite if isinstance(sprite,Image.Image) else sprite.im,(x,y))
-    im.save(f"{OUT}/{name}.png"); return im
-# ---------------- room shell ----------------
-def room():
-    c=C(W,H)
-    y=50
-    while y<304:
-        x=-R.randint(0,40)
-        while x<W:
-            bw=R.randint(34,60); base=R.choice(FLOOR[2:5])
-            c.rect(x,y,bw,10,base); c.hl(x,y,bw,FLOOR[5]); c.hl(x,y+9,bw,FLOOR[0]); c.hl(x,y+8,bw,FLOOR[1])
-            c.vl(x+bw-1,y,10,FLOOR[0]); c.vl(x,y+1,7,FLOOR[4])
-            for _ in range(R.randint(1,3)):
-                c.hl(x+R.randint(3,max(4,bw-10)),y+R.randint(2,6),R.randint(3,9),FLOOR[1] if R.random()<.5 else FLOOR[2])
-            x+=bw
-        y+=10
-    # back wall 0..48 + skirting 44..50
-    c.rect(0,0,W,4,DARK); c.rect(0,4,W,3,WOOD[2]); c.hl(0,4,W,WOOD[3]); c.hl(0,6,W,WOOD[1])
-    c.rect(0,7,W,37,WALLC[2]); c.rect(0,7,W,2,WALLC[1])
-    for x in range(10,W,22): c.vl(x,9,26,WALLC[1]); c.vl(x+1,9,26,WALLC[3])
-    c.rect(0,35,W,9,WALLC[1]); c.hl(0,35,W,WALLC[3]); c.dither(0,37,W,7,WALLC[0],3)
-    c.rect(0,44,W,5,WOOD[2]); c.hl(0,44,W,WOOD[4]); c.hl(0,45,W,WOOD[3]); c.hl(0,48,W,WOOD[1])
-    c.rect(0,49,W,1,DARK); c.rect(0,50,W,1,FLOOR[0])
-    # side edges
-    c.rect(0,0,3,H,DARK); c.rect(W-3,0,3,H,DARK)
-    # bottom wall 304..320 with door 20..58
-    c.rect(0,304,W,16,DARK); c.hl(0,304,W,WOOD[1]); c.hl(0,303,W,FLOOR[0])
-    c.rect(20,302,38,18,WOOD[0]); c.rect(22,303,34,17,WOOD[2]); c.hl(22,303,34,WOOD[3])
-    c.rect(25,306,13,11,WOOD[1]); c.rect(40,306,13,11,WOOD[1]); c.hl(25,306,13,WOOD[3]); c.hl(40,306,13,WOOD[3])
-    c.rect(50,311,2,2,'#e6b24a'); c.px(50,311,'#fff0a0')
-    # doormat
-    c.rect(24,294,30,8,'#8a7a52'); c.hl(24,294,30,'#a8966a'); c.dither(25,295,28,6,'#766844',2); c.hl(24,301,30,'#5e5236')
-    # window frame 30,6,48,38 ; glass 33,9,42,32 transparent
-    x0,y0=30,6
-    c.rect(x0,y0,48,38,WOOD[2]); c.hl(x0,y0,48,WOOD[3]); c.vl(x0,y0,38,WOOD[3]); c.hl(x0,y0+37,48,WOOD[1]); c.vl(x0+47,y0,38,WOOD[1])
-    c.rect(33,9,42,32,(0,0,0,0))
-    c.rect(53,9,2,32,WOOD[2]); c.vl(53,9,32,WOOD[3]); c.rect(33,24,42,2,WOOD[2]); c.hl(33,24,42,WOOD[3])
-    c.rect(28,42,52,3,WOOD[3]); c.hl(28,42,52,WOOD[4]); c.hl(28,44,52,WOOD[1])
-    return c.im
-def rug():
-    w,h=82,58; c=C(w,h)
-    rings=[TEAL[0],TEAL[1],TEAL[2],TEAL[3],TEAL[2],TEAL[3],TEAL[4],TEAL[3]]
-    for i,col in enumerate(rings):
-        kx=i*4; ky=i*4*h/w
-        if 2*kx>=w-4: break
-        c.ellipse([kx,ky,w-1-kx,h-1-ky],col)
-    p=c.im.load()
-    for y in range(h):
-        for x in range(w):
-            r,g,b,a=p[x,y]
-            if a and (x*7+y*3)%9==0: p[x,y]=(min(255,r+10),min(255,g+12),min(255,b+12),a)
-    return c.im
-def desk():   # 36x50 incl. lamp and chair
-    c=C(36,50)
-    # top 0..? desk occupies y 8..32 within (abs 46..70); lamp above-right
-    t=8
-    c.rect(0,t,36,12,WOOD[3]); c.hl(0,t,36,WOOD[4])
-    for _ in range(6): c.hl(R.randint(2,24),t+R.randint(2,9),R.randint(4,9),WOOD[2])
-    c.hl(0,t+11,36,WOOD[2])
-    c.rect(0,t+12,36,5,WOOD[1]); c.hl(0,t+12,36,WOOD[2])
-    c.rect(22,t+12,14,13,WOOD[2]); c.vl(22,t+12,13,WOOD[3]); c.vl(35,t+12,13,WOOD[0]); c.hl(23,t+18,12,WOOD[1]); c.rect(27,t+20,4,1,'#e6b24a'); c.rect(27,t+14,4,1,'#e6b24a')
-    c.rect(1,t+17,3,8,WOOD[1]); c.vl(1,t+17,8,WOOD[2])
-    # laptop (open, screen facing away) + mug + books
-    c.rect(8,t+1,14,8,METAL[2]); c.hl(8,t+1,14,METAL[3]); c.rect(9,t+2,12,5,METAL[1]); c.rect(7,t+8,16,2,METAL[3]); c.hl(7,t+9,16,METAL[2])
-    c.rect(2,t+4,5,2,'#a83a3a'); c.rect(2,t+6,5,2,'#3a5aa8'); c.hl(2,t+4,5,'#d06a6a')
-    c.rect(25,t+5,3,4,'#efe9dc'); c.px(28,t+6,'#efe9dc'); c.hl(25,t+5,3,'#5a3a2a')
-    # lamp: bulb at abs 135,38 -> local 31,0
-    c.poly([(28,0),(33,0),(35,5),(26,5)],'#e9c94a'); c.hl(28,0,5,'#fff0a0'); c.hl(26,5,10,'#b8962e')
-    c.rect(30,6,2,3,METAL[2]); c.rect(28,8,6,2,METAL[1])
-    # chair below desk: y 33..49
-    ch=C(16,17)
-    ch.rect(2,0,12,8,METAL[1]); ch.hl(3,0,10,METAL[3]); ch.rect(3,1,10,6,'#2e4a9a'); ch.hl(3,1,10,'#3f62c0')
-    ch.rect(1,8,14,4,METAL[2]); ch.hl(1,8,14,METAL[3]); ch.rect(7,12,2,3,METAL[1])
-    for x in (1,7,13): ch.rect(x,15,2,2,METAL[1])
-    o=outline(c.im)            # 38x52
-    o.alpha_composite(outline(ch.im),(10,32))
-    return o
-def nightstand():
-    c=C(16,18)
-    c.rect(0,4,16,5,WOOD[3]); c.hl(0,4,16,WOOD[4]); c.hl(0,8,16,WOOD[2])
-    c.rect(0,9,16,7,WOOD[2]); c.vl(0,9,7,WOOD[3]); c.vl(15,9,7,WOOD[1]); c.rect(7,11,3,2,'#e6b24a')
-    c.rect(1,16,2,2,WOOD[0]); c.rect(13,16,2,2,WOOD[0])
-    c.rect(3,0,10,6,'#2a2236'); c.hl(3,0,10,'#4a3e5a'); c.rect(4,1,8,3,'#120c18')
-    for x in (5,6,9,10): c.vl(x,1,3,'#ff4a4a')
-    return outline(c.im)
-def calendar():
-    c=C(16,21)
-    c.rect(0,2,16,19,'#efe9d8'); c.rect(0,2,16,5,'#c8453a'); c.hl(0,2,16,'#e06a5a')
-    for x in (3,12): c.rect(x,0,2,3,METAL[3])
-    for j in range(4):
-        for i in range(4):
-            col='#b9b0a0' if (i+j)%3 else '#8a7f70'
-            if (i,j)==(2,1): col='#c8453a'
-            c.rect(2+i*3,9+j*3,2,2,col)
-    c.vl(15,2,19,'#cfc6b2'); c.hl(0,20,16,'#cfc6b2')
-    return outline(c.im)
-def poster():
-    c=C(18,26)
-    c.rect(0,0,18,26,'#26336a'); c.rect(0,0,18,5,'#e07a3a'); c.hl(0,0,18,'#f59c5a')
-    c.poly([(2,22),(9,9),(16,22)],'#8fb4e8'); c.poly([(7,13),(9,9),(11,13)],'#e9eef8')
-    c.vl(9,4,6,'#efe2c0'); c.rect(10,4,4,3,'#e07a3a')
-    c.rect(1,22,16,3,'#3a4a8a'); c.hl(3,23,12,'#c9d4f0')
-    return outline(c.im)
-def board():
-    c=C(28,22)
-    c.rect(0,0,28,22,WOOD[2]); c.hl(0,0,28,WOOD[3]); c.hl(0,21,28,WOOD[1]); c.vl(27,0,22,WOOD[1]); c.vl(0,0,22,WOOD[3])
-    c.rect(2,2,24,18,'#c49660'); c.dither(2,2,24,18,'#b0844f',3); c.dither(2,2,24,18,'#d4a874',5,1)
-    return outline(c.im)
-def bookshelf():
-    w,h=32,60; c=C(w,h)
-    c.rect(0,0,w,4,WOOD[3]); c.hl(0,0,w,WOOD[4]); c.hl(0,3,w,WOOD[2])
-    c.rect(0,4,w,h-4,WOOD[1]); c.vl(0,4,h-4,WOOD[2]); c.vl(1,4,h-4,WOOD[2]); c.vl(w-1,4,h-4,WOOD[0])
-    cols=['#a83a3a','#3f7f4a','#3a5aa8','#c9a33a','#7a4a9a','#d97a3a','#2f8a8a','#e0d8c0']
-    for y in range(6,h-6,13):
-        c.rect(2,y,w-4,11,'#2a1810')
-        x=3
-        while x<w-4:
-            bw=R.choice([2,2,3,3,4]); bh=R.randint(7,10); col=R.choice(cols)
-            if x+bw>w-3: break
-            c.rect(x,y+11-bh,bw,bh,col); c.hl(x,y+11-bh,bw,(255,255,255,70)); c.vl(x+bw-1,y+11-bh,bh,(0,0,0,70))
-            if bh>8: c.hl(x,y+11-bh+2,bw,(255,240,200,90))
-            x+=bw+(1 if R.random()<.15 else 0)
-        c.rect(2,y+11,w-4,2,WOOD[3]); c.hl(2,y+11,w-4,WOOD[4])
-    c.rect(2,h-3,w-4,3,WOOD[0])
-    return outline(c.im)
-def bed():
-    w,h=44,88; c=C(w,h)
-    c.rect(0,0,w,14,WOOD[1]); c.rect(2,2,w-4,10,WOOD[2]); c.hl(2,2,w-4,WOOD[3]); c.hl(2,11,w-4,WOOD[1])
-    for i in range(7,w-6,7): c.vl(i,4,6,WOOD[1]); c.vl(i+1,4,6,WOOD[3])
-    for x in (0,w-4):
-        c.rect(x,0,4,16,WOOD[2]); c.vl(x,0,16,WOOD[3]); c.vl(x+3,0,16,WOOD[1]); c.rect(x,0,4,2,WOOD[4])
-    c.rect(2,14,w-4,h-20,SHEET[2])
-    c.rect(5,16,w-10,11,SHEET[3]); c.hl(6,16,w-12,SHEET[4]); c.hl(5,26,w-10,SHEET[1]); c.vl(5,17,9,SHEET[2]); c.vl(w-6,17,9,SHEET[1]); c.hl(8,21,w-16,SHEET[2])
-    by=31; bh=h-by-5
-    for y in range(by,by+bh):
-        for x in range(2,w-2):
-            c.px(x,y,ORNG[3] if ((x-2)//6+(y-by)//6)%2 else ORNG[2])
-    c.rect(2,by,w-4,5,SHEET[3]); c.hl(2,by,w-4,SHEET[4]); c.hl(2,by+4,w-4,SHEET[1]); c.hl(2,by+5,w-4,ORNG[1])
-    c.vl(2,by+6,bh-6,ORNG[4]); c.vl(w-3,by+6,bh-6,ORNG[1]); c.vl(w-4,by+6,bh-6,ORNG[2])
-    c.rect(2,h-7,w-4,3,ORNG[1]); c.hl(2,h-7,w-4,ORNG[2])
-    c.rect(1,h-4,w-2,4,WOOD[1]); c.hl(1,h-4,w-2,WOOD[3]); c.vl(1,14,h-18,WOOD[2]); c.vl(w-2,14,h-18,WOOD[1])
-    return outline(c.im)
-def cushion():
-    c=C(18,12)
-    c.ellipse([0,2,17,11],'#4a2560'); c.ellipse([0,0,17,9],'#7a3f8a'); c.ellipse([3,1,13,6],'#955aa6'); c.ellipse([5,1,9,3],'#b07ac0'); c.rect(8,4,2,2,'#e6b24a')
-    return outline(c.im)
-def guitar():
-    c=C(20,52)
-    c.rect(4,48,12,2,METAL[1]); c.hl(4,48,12,METAL[3]); c.rect(9,38,2,10,METAL[2])
-    c.rect(8,0,4,5,'#2a170e'); c.hl(8,0,4,'#4a2a18')
-    for y in (1,3): c.px(7,y,'#d8d0c0'); c.px(12,y,'#d8d0c0')
-    c.rect(9,5,2,17,'#5a3a24'); c.vl(10,5,17,'#3a2418')
-    for y in range(7,22,3): c.hl(9,y,2,'#b0a890')
-    c.ellipse([4,19,15,31],'#8a3f18'); c.ellipse([2,27,17,45],'#8a3f18')
-    c.ellipse([5,20,14,30],'#c56a2c'); c.ellipse([3,28,16,44],'#c56a2c')
-    c.ellipse([4,29,11,38],'#e08a44'); c.ellipse([5,30,8,34],'#f0a866')
-    c.ellipse([8,27,12,31],'#1e100a'); c.rect(7,37,6,2,'#2a170e'); c.vl(10,5,33,'#efe2c0')
-    return outline(c.im)
-def treadmill():
-    w,h=78,34; c=C(w,h)
-    c.rect(0,10,w-12,20,METAL[2]); c.hl(0,10,w-12,METAL[3])
-    c.rect(4,13,w-20,14,METAL[0])
-    for x in range(6,w-18,5): c.vl(x,13,14,'#262834')
-    c.rect(0,30,w-12,4,METAL[1]); c.hl(0,30,w-12,METAL[2])
-    c.rect(w-14,0,14,12,METAL[1]); c.hl(w-14,0,14,METAL[3]); c.rect(w-12,2,10,5,'#1a3a34'); c.rect(w-11,3,8,3,'#3fd0a0'); c.hl(w-10,4,4,'#c8fff0')
-    c.rect(w-10,8,2,2,'#e0c040'); c.rect(w-6,8,2,2,'#e05050')
-    c.rect(w-13,12,2,20,METAL[2]); c.rect(w-5,12,2,20,METAL[2]); c.hl(w-28,10,16,METAL[4]); c.hl(w-28,29,16,METAL[4])
-    return outline(c.im)
-def shoes():
-    c=C(18,10)
-    for ox,oy in ((0,0),(9,1)):
-        c.ellipse([ox,oy,ox+8,oy+8],'#c8453a'); c.ellipse([ox+1,oy,ox+7,oy+5],'#e06a5a'); c.hl(ox+1,oy+7,7,'#f4f0e8'); c.rect(ox+3,oy+2,3,2,'#f4f0e8')
+"""Paint the bedroom layers and a four-panel character proof at integer scale."""
+
+import sys, json, random
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageChops
+from room_art_px import C, outline, with_shadow
+
+ROOT = Path(__file__).resolve().parents[1]
+ART = ROOT / "public/art"
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ART / "room"
+OUT.mkdir(parents=True, exist_ok=True)
+R = random.Random(11)
+ink = "#1a1424"
+wood = ["#402334", "#693849", "#93503e", "#be734b", "#e59960", "#ffcb84"]
+cream = "#ffedc2"
+metal = ["#242035", "#35334d", "#514f69", "#777995", "#b0bdd0"]
+gold = "#ffc460"
+layers = []
+
+
+def layer(name, c, x=0, y=0, shadow=3):
+    im = Image.new("RGBA", (180, 320))
+    sprite = c.im
+    if name != "room":
+        sprite = outline(sprite)
+        if shadow:
+            sprite = with_shadow(sprite, shadow, shadow + 1, 85)
+    im.alpha_composite(sprite, (x, y))
+    im.save(OUT / f"{name}.png")
+    layers.append(im)
+
+
+def panel(c, x, y, w, h, t=3):
+    c.rect(x, y, w, h, wood[0])
+    c.rect(x, y, w - 1, h - 1, wood[t - 1])
+    c.rect(x + 1, y + 1, w - 3, h - 3, wood[t])
+    c.hl(x, y, w - 1, wood[t + 1])
+    c.vl(x, y + 1, h - 2, wood[t])
+
+
+def drawer(c, x, y, w, h):
+    panel(c, x, y, w, h)
+    c.rect(x + w // 2 - 3, y + h // 2, 6, 3, wood[0])
+    c.rect(x + w // 2 - 2, y + h // 2, 4, 2, gold)
+    c.hl(x + w // 2 - 2, y + h // 2, 3, cream)
+
+
+def plant():
+    c = C(30, 38)
+    for x, y, w, h in [
+        (1, 9, 12, 8),
+        (10, 0, 8, 15),
+        (18, 4, 10, 12),
+        (0, 16, 13, 7),
+        (17, 16, 13, 7),
+        (7, 8, 12, 12),
+    ]:
+        c.poly([(14, 26), (x + 2, y + 2), (x + w - 2, y + 2)], "#204449")
+        c.ellipse([x, y, x + w - 1, y + h - 1], "#20524a")
+        c.ellipse([x + 1, y, x + w - 3, y + h - 3], "#42945a")
+        c.hl(x + 3, y + 1, w // 2, "#9ac962")
+    c.poly([(5, 25), (24, 25), (21, 37), (8, 37)], wood[1])
+    c.poly([(6, 25), (21, 25), (19, 35), (9, 35)], "#d66443")
+    c.rect(10, 27, 3, 7, "#fc9662")
+    panel(c, 4, 23, 22, 5, 4)
+    c.hl(6, 22, 18, wood[0])
     return outline(c.im)
 
-layer('room', room(), 0, 0)
-layer('rug', rug(), 45, 163)
-layer('desk', with_shadow(desk(),2,2,70), 103, 37)
-layer('nightstand', with_shadow(nightstand(),2,2,70), 52, 54)
-layer('calendar', calendar(), 6, 11)
-layer('poster', poster(), 84, 8)
-layer('board', board(), 108, 8)
-layer('bookshelf', with_shadow(bookshelf(),2,2,70), 143, 0)
-layer('bed', with_shadow(bed(),2,2,70), 5, 53)
-layer('cushion', cushion(), 76, 183)
-layer('guitar', with_shadow(guitar(),2,2,70), 151, 112)
-layer('treadmill', with_shadow(treadmill(),2,2,70), 95, 267)
-layer('shoes', shoes(), 59, 287)
-print('exported to', OUT)
+
+def room():
+    c = C(180, 320)
+    c.rect(0, 0, 180, 320, ink)
+    for y in range(67, 304, 13):
+        x = -R.randrange(50)
+        while x < 180:
+            w = R.randint(45, 74)
+            col = R.choice(["#ab684f", "#b16e51", "#b67554", "#a86750"])
+            c.rect(x, y, w, 13, "#63394a")
+            c.rect(x, y, w - 1, 12, col)
+            c.hl(x, y, w - 1, "#cf895e")
+            c.hl(x, y + 11, w - 1, "#945645")
+            for _ in range(3):
+                c.hl(
+                    x + R.randint(2, w - 16),
+                    y + R.randint(3, 9),
+                    R.randint(3, 14),
+                    R.choice(["#c48059", "#a05e49"]),
+                )
+            x += w
+    c.rect(0, 4, 180, 56, "#4463a0")
+    c.rect(0, 4, 180, 5, "#31457b")
+    for x in range(5, 180, 12):
+        c.rect(x, 9, 3, 50, "#496caa")
+        c.vl(x + 3, 9, 50, "#3c5790")
+    for y in (0, 57, 302):
+        c.rect(0, y, 180, 10, ink)
+        panel(c, 1, y + 1, 178, 7, 2)
+    c.rect(0, 67, 180, 3, "#70404a")
+    for x in (0, 176):
+        c.rect(x, 0, 4, 310, ink)
+        c.vl(x + 2, 4, 300, wood[1])
+    # Recessed window, bevelled sash and projecting sill
+    c.rect(56, 10, 44, 47, "#293964")
+    c.rect(55, 9, 44, 46, ink)
+    panel(c, 56, 10, 42, 44)
+    c.rect(58, 12, 38, 40, wood[0])
+    c.rect(59, 13, 36, 38, (0, 0, 0, 0))
+    panel(c, 59, 30, 36, 3, 2)
+    panel(c, 75, 13, 4, 38, 2)
+    panel(c, 53, 8, 48, 5)
+    panel(c, 53, 51, 48, 5, 4)
+    # Mat and door
+    c.rect(17, 282, 44, 18, wood[0])
+    c.rect(18, 283, 42, 16, "#cc925d")
+    c.dither(19, 284, 40, 14, "#eeb675", 2)
+    for x in (21, 23, 54, 56):
+        c.vl(x, 284, 14, wood[1])
+    c.rect(16, 296, 46, 24, ink)
+    panel(c, 22, 298, 34, 24, 2)
+    for x in (17, 56):
+        panel(c, x, 297, 5, 24)
+    for x in (25, 40):
+        panel(c, x, 301, 12, 17, 2)
+    c.ellipse([49, 306, 54, 311], wood[0])
+    c.ellipse([49, 305, 53, 309], gold)
+    c.hl(50, 306, 2, cream)
+    c.blit(with_shadow(plant(), 3, 3), 8, 230)
+    return c
+
+
+def rug():
+    c = C(105, 86)
+    for i, col in [
+        (0, "#183348"),
+        (2, "#225361"),
+        (5, "#3ba09a"),
+        (7, "#266979"),
+        (10, "#2b898d"),
+        (13, "#27747e"),
+        (17, "#268388"),
+    ]:
+        c.ellipse([i, i, 104 - i, 85 - i], col)
+    for x in range(5, 100):
+        for y in range(4, 82):
+            d = ((x - 52) / 44) ** 2 + ((y - 42) / 35) ** 2
+            if 0.92 < d < 1.03 and (x + y) % 4 < 2:
+                c.px(x, y, "#81caae")
+            if 0.60 < d < 0.68 and (x - y) % 4 < 2:
+                c.px(x, y, "#4aafa2")
+    return c
+
+
+def desk():
+    c = C(59, 67)
+    for x in (2, 34, 53):
+        panel(c, x, 32, 5, 18, 2)
+    panel(c, 1, 30, 57, 9, 2)
+    panel(c, 37, 30, 21, 20, 2)
+    for y in (33, 41):
+        drawer(c, 38, y, 19, 8)
+    panel(c, 0, 14, 59, 19, 4)
+    for y in (19, 25):
+        c.hl(1, y, 56, wood[3])
+        c.hl(5, y + 1, 16, wood[5])
+    # laptop, keyboard, mug
+    c.rect(9, 7, 23, 16, ink)
+    c.rect(10, 8, 21, 14, metal[3])
+    c.rect(11, 9, 19, 12, "#243255")
+    for i, w in enumerate([8, 12, 6, 9]):
+        c.hl(13 + i % 2 * 2, 11 + i * 2, w, ["#7de0de", "#f19a73"][i % 2])
+    c.rect(8, 23, 25, 6, metal[1])
+    c.rect(8, 23, 25, 5, metal[4])
+    for y in (23, 25):
+        c.dither(10, y, 21, 1, metal[2], 2)
+    c.hl(18, 27, 5, metal[3])
+    c.ellipse([39, 20, 44, 25], cream)
+    c.rect(40, 22, 3, 2, wood[3])
+    c.rect(35, 19, 6, 8, "#c69b83")
+    c.rect(35, 19, 4, 7, cream)
+    c.hl(36, 19, 4, wood[1])
+    for y, col in [(23, "#453e83"), (20, "#bb4243")]:
+        c.rect(1, y, 6, 3, col)
+        c.hl(2, y + 1, 5, cream)
+    c.ellipse([45, 16, 55, 20], metal[0])
+    c.hl(47, 17, 6, metal[3])
+    c.rect(49, 7, 3, 11, metal[1])
+    c.vl(49, 8, 10, metal[4])
+    c.poly([(47, 0), (53, 0), (57, 8), (43, 8)], "#d76c30")
+    c.poly([(47, 0), (51, 0), (52, 7), (44, 7)], gold)
+    c.hl(47, 1, 4, cream)
+    c.hl(46, 8, 9, cream)
+    # upholstered chair
+    ch = C(24, 26)
+    for x in (0, 20):
+        panel(ch, x, 0, 4, 26, 2)
+    panel(ch, 2, 0, 20, 17)
+    ch.rect(4, 1, 16, 13, "#274484")
+    ch.rect(4, 1, 16, 10, "#417acc")
+    ch.hl(5, 1, 14, "#88c8ed")
+    panel(ch, 0, 12, 24, 8, 2)
+    ch.hl(2, 14, 19, wood[3])
+    c.blit(outline(ch.im), 7, 40)
+    return c
+
+
+def nightstand():
+    c = C(23, 30)
+    for x in (1, 18):
+        panel(c, x, 14, 4, 16, 2)
+    panel(c, 1, 12, 21, 15, 2)
+    drawer(c, 2, 15, 19, 10)
+    panel(c, 0, 4, 23, 11, 4)
+    c.rect(4, 1, 15, 10, ink)
+    c.rect(5, 0, 13, 3, metal[2])
+    c.hl(6, 0, 10, metal[4])
+    for x in (6, 13):
+        c.rect(x, 4, 4, 5, "#ff5360")
+        c.rect(x + 1, 5, 2, 3, ink)
+        c.hl(x, 4, 3, "#ffb39c")
+    for y in (5, 7):
+        c.px(11, y, cream)
+    return c
+
+
+def walls():
+    c = C(21, 27)
+    c.rect(0, 2, 21, 25, "#ceab97")
+    c.rect(0, 2, 20, 23, cream)
+    c.rect(0, 2, 21, 6, "#cb4043")
+    c.hl(0, 2, 21, "#ff8861")
+    for x in (4, 15):
+        c.rect(x, 0, 2, 5, metal[1])
+    for y in range(10, 24, 4):
+        for x in range(2, 19, 4):
+            c.rect(x, y, 2, 2, "#bb9990")
+    c.ellipse([9, 13, 13, 17], "#e74942")
+    c.px(11, 15, cream)
+    layer("calendar", c, 6, 17, 2)
+    c = C(21, 32)
+    c.rect(0, 0, 21, 32, cream)
+    c.rect(1, 1, 19, 30, "#263268")
+    c.ellipse([3, 6, 13, 16], "#f79152")
+    c.poly([(1, 22), (12, 8), (19, 18), (19, 26), (1, 26)], "#689ecd")
+    c.poly([(12, 8), (8, 14), (11, 13), (13, 15), (14, 13), (16, 14)], cream)
+    c.poly([(1, 25), (11, 15), (8, 21), (19, 18), (19, 26), (1, 26)], "#354d87")
+    c.vl(12, 3, 6, cream)
+    c.rect(13, 3, 5, 3, "#ff654a")
+    c.hl(5, 28, 11, gold)
+    layer("poster", c, 30, 13, 2)
+    c = C(32, 29)
+    panel(c, 0, 0, 32, 29)
+    c.rect(2, 2, 28, 25, wood[1])
+    c.rect(3, 3, 27, 24, "#cf9261")
+    c.dither(3, 3, 27, 24, "#e0ab74", 5)
+    layer("board", c, 100, 13, 2)
+
+
+def bookshelf():
+    c = C(39, 71)
+    panel(c, 1, 4, 37, 67, 2)
+    panel(c, 0, 0, 39, 8)
+    c.rect(4, 8, 31, 58, "#382135")
+    for y in (20, 35, 50, 65):
+        x = 5
+        while x < 32:
+            w = R.choice([3, 4, 5])
+            h = R.randint(8, 12)
+            col = R.choice(
+                ["#b43e50", "#39867b", "#e78246", "#4366a2", "#8a5792", "#ddbd82"]
+            )
+            c.rect(x, y - h, w - 1, h, col)
+            c.hl(x, y - h, w - 1, cream)
+            if h >= 10:
+                c.hl(x, y - 3, w - 1, gold)
+            x += w
+        panel(c, 3, y, 33, 3)
+    return c
+
+
+def bed():
+    c = C(57, 104)
+    panel(c, 1, 0, 55, 21, 2)
+    panel(c, 5, 3, 47, 14)
+    for x in (0, 51):
+        panel(c, x, 0, 6, 104, 2)
+        panel(c, x, 0, 6, 5, 4)
+    panel(c, 1, 92, 55, 9, 2)
+    d = ImageDraw.Draw(c.im)
+    d.rounded_rectangle((1, 11, 55, 96), 5, "#8983ac", ink)
+    d.rounded_rectangle((2, 12, 53, 92), 4, "#c0c4df")
+    d.rounded_rectangle((7, 12, 49, 33), 5, "#827da4")
+    d.rounded_rectangle((7, 11, 48, 31), 5, "#e3e5fa", "#9f9ecb")
+    d.rounded_rectangle((9, 12, 46, 27), 4, "#fffbef")
+    for x in (9, 41):
+        c.hl(x, 22, 6, "#d6d8ef")
+        c.hl(x + 1, 23, 4, "#e3e5fa")
+    # Darken each check as the quilt wraps around the mattress.
+    tones = ["#852e33", "#ad3d31", "#d9502e", "#ef713a", "#ff9147", "#ffac60"]
+    for y in range(36, 98):
+        for x in range(57):
+            k = 3 + ((x // 7 + y // 7) % 2)
+            if x < 3:
+                k += 1
+            if x > 51:
+                k -= 1
+            if x > 54:
+                k -= 1
+            if y >= 91:
+                k -= 1
+            if y >= 96:
+                k -= 1
+            c.px(x, y, tones[max(k, 0)])
+    c.rect(0, 31, 57, 6, "#aaa5c5")
+    c.rect(1, 31, 53, 4, "#fff3da")
+    c.hl(1, 37, 55, tones[1])
+    c.hl(2, 90, 49, tones[4])
+    return c
+
+
+def cushion():
+    c = C(24, 16)
+    for box, col in [
+        ([0, 3, 23, 15], "#572e61"),
+        ([0, 0, 23, 12], "#9553a1"),
+        ([2, 0, 20, 9], "#c078b3"),
+        ([6, 2, 16, 8], "#a35291"),
+    ]:
+        c.ellipse(box, col)
+    c.hl(7, 1, 8, "#ffb5cf")
+    c.rect(10, 4, 3, 2, gold)
+    return c
+
+
+def guitar():
+    c = C(30, 59)
+    d = ImageDraw.Draw(c.im)
+    for x in (1, 28):
+        d.line((14, 38, x, 56), metal[0], 4)
+        d.line((14, 38, x, 56), metal[3], 1)
+        c.rect(max(0, x - 2), 56, 4, 3, ink)
+    c.rect(13, 20, 4, 37, metal[0])
+    c.rect(8, 19, 14, 4, metal[1])
+    c.hl(9, 19, 12, metal[3])
+    # Sculpt both bouts and the waist, with binding over a rosewood rim.
+    widths = [
+        4,
+        6,
+        7,
+        8,
+        8,
+        8,
+        8,
+        7,
+        6,
+        6,
+        7,
+        8,
+        10,
+        11,
+        11,
+        12,
+        12,
+        12,
+        12,
+        11,
+        11,
+        10,
+        9,
+        8,
+        6,
+        4,
+    ]
+    for y, w in enumerate(widths, 25):
+        c.hl(16 - w, y + 2, 2 * w, wood[0])
+    for y, w in enumerate(widths, 25):
+        c.hl(15 - w, y, 2 * w, "#8e3928")
+        c.hl(15 - w, y, 2 * w - 1, "#ffd483")
+        if w > 4:
+            c.hl(16 - w, y, 2 * w - 3, "#da642c")
+            c.hl(17 - w, y, 2 * w - 6, "#f39942")
+    c.ellipse([6, 39, 16, 47], "#ffb454")
+    c.hl(7, 40, 4, cream)
+    c.ellipse([16, 34, 20, 40], "#89352a")
+    c.ellipse([10, 31, 18, 39], wood[1])
+    c.ellipse([11, 32, 17, 38], gold)
+    c.ellipse([12, 33, 16, 37], ink)
+    c.rect(12, 6, 5, 26, wood[0])
+    for y in range(9, 32, 3):
+        c.hl(12, y, 5, "#c68f64")
+    c.rect(11, 0, 7, 8, wood[1])
+    c.hl(12, 0, 5, wood[4])
+    for y in (1, 4, 7):
+        for x in (9, 17):
+            c.rect(x, y, 3, 2, metal[4])
+    c.rect(10, 43, 9, 3, wood[0])
+    c.hl(11, 43, 7, cream)
+    for x in (13, 15):
+        c.vl(x, 6, 37, "#d6ac78")
+    for x in (6, 21):
+        c.rect(x, 48, 3, 5, metal[1])
+        c.hl(x, 48, 3, metal[4])
+    return c
+
+
+def treadmill():
+    c = C(86, 55)
+    d = ImageDraw.Draw(c.im)
+    for x in (6, 74):
+        c.ellipse([x, 47, x + 6, 54], ink)
+    d.rounded_rectangle((0, 21, 85, 51), 4, metal[1])
+    d.rounded_rectangle((0, 19, 84, 48), 3, metal[3], ink)
+    c.rect(3, 23, 67, 21, ink)
+    c.rect(5, 24, 63, 18, "#27263b")
+    for x in range(7, 67, 4):
+        c.vl(x, 24, 18, "#353449")
+    for y in (20, 44):
+        c.hl(3, y, 64, metal[4])
+        c.hl(7, y + 2, 48, metal[2])
+        c.hl(4, y + 1, 7, "#ff6d47")
+    c.rect(68, 21, 15, 25, metal[2])
+    for y in range(29, 41, 2):
+        c.hl(72, y, 9, metal[0])
+    # Rear and near rails rise above the belt toward the sloping console.
+    for y in (7, 24):
+        for width, col in [(7, ink), (5, metal[2]), (2, metal[4])]:
+            d.line([(78, y + 17), (72, y), (53, y)], col, width)
+        c.rect(50, y - 2, 12, 6, metal[0])
+        c.hl(51, y - 2, 10, metal[3])
+        c.vl(61, y - 2, 6, "#f45a43")
+    d.rounded_rectangle((64, 0, 84, 19), 3, metal[1], ink)
+    c.hl(67, 1, 15, metal[4])
+    c.rect(67, 3, 15, 9, ink)
+    d.line([(68, 8), (71, 8), (73, 5), (75, 10), (77, 7), (80, 7)], "#59f1c2")
+    for x, col in [(67, "#42c89b"), (73, "#fa5346"), (79, gold)]:
+        c.rect(x, 14, 3, 3, col)
+    c.hl(10, 49, 55, metal[2])
+    c.hl(49, 49, 16, "#e54c42")
+    for x in (4, 79):
+        c.rect(x, 45, 2, 2, metal[0])
+    return c
+
+
+def shoes():
+    c = C(27, 19)
+    shoe = C(17, 11)
+    colors = dict(
+        r="#bf3340", s="#84243a", h="#fd6352", w="#fff2d3", b="#b9bad3", d=ink
+    )
+    for y, row in enumerate(
+        [
+            "       rhh   rr",
+            "       rwwrddshr",
+            "      rhrrddddhr",
+            "     rhwwhrssshr",
+            "   rhhrhhhrwwhhr",
+            " rhhhwwrrwwrrhhr",
+            "hwwwhhwwwrrrsssr",
+            "wbbwwrrrrsssbbbw",
+            "wwwwwwwwwwwwwwww",
+            " bbbbbbbbbbbbbb",
+            "   dddddd  ddd",
+        ]
+    ):
+        for x, k in enumerate(row):
+            if k != " ":
+                shoe.px(x, y, colors[k])
+    for x, y in ((8, 0), (0, 6)):
+        c.blit(outline(shoe.im), x, y)
+    return c
+
+
+layer("room", room())
+layer("rug", rug(), 36, 162, 1)
+layer("desk", desk(), 116, 94)
+layer("nightstand", nightstand(), 65, 72)
+walls()
+layer("bookshelf", bookshelf(), 135, 7)
+layer("bed", bed(), 5, 83)
+layer("cushion", cushion(), 77, 196, 2)
+layer("guitar", guitar(), 143, 165)
+layer("treadmill", treadmill(), 86, 241)
+layer("shoes", shoes(), 54, 272, 1)
+
+
+def proof():
+    sheet = Image.open(ART / "character.png")
+    frames = json.loads((ART / "character.json").read_text())["frames"]
+    preview = Image.new("RGB", (732, 320), ink)
+    for i, (name, x, y) in enumerate(
+        [("desk", 136, 151), ("guitar", 128, 214), ("run", 124, 276), ("bed", 34, 106)]
+    ):
+        night = name == "bed"
+        scene = Image.new("RGBA", (180, 320), "#111d50" if night else "#81c9ff")
+        d = ImageDraw.Draw(scene)
+        top, bottom = (
+            ((10, 16, 52), (34, 46, 104))
+            if night
+            else ((92, 170, 240), (196, 232, 255))
+        )
+        for band in range(8):
+            rgb = tuple(round(a + (b - a) * band / 7) for a, b in zip(top, bottom))
+            d.rectangle((59, 13 + band * 38 // 8, 94, 12 + (band + 1) * 38 // 8), rgb)
+        if night:
+            for sx, sy in [
+                (63, 17),
+                (71, 21),
+                (80, 17),
+                (68, 30),
+                (84, 36),
+                (91, 27),
+                (64, 37),
+                (81, 25),
+            ]:
+                d.point((sx, sy), cream)
+        else:
+            d.rectangle((62, 27, 73, 29), "white")
+            d.rectangle((65, 25, 69, 27), "white")
+        d.ellipse([83, 17, 91, 25] if night else [65, 17, 73, 25], cream)
+        for j in range(59, 95, 4):
+            d.rectangle((j, 46 - j % 5, j + 3, 51), "#24345a")
+            if night:
+                d.point((j + 1, 47), gold)
+        for layer_image in layers:
+            scene.alpha_composite(layer_image)
+        for j, col in enumerate(
+            ["#ffe066", "#8fd3f4", "#f7a1c4", "#a8e6a1", "#f6c28b", "#ffe066"]
+        ):
+            u, v = 104 + 9 * (j % 3), 19 + 10 * (j // 3)
+            d.rectangle((u, v, u + 6, v + 7), col)
+            d.point((u + 3, v), "#d1495b")
+            d.line((u + 1, v + 3, u + 5, v + 3), wood[2])
+            d.line((u + 1, v + 5, u + 3, v + 5), wood[2])
+        f = frames[name][0]
+        u, v = f["x"], f["y"]
+        scene.alpha_composite(
+            sheet.crop((u, v, u + 40, v + 36)), (x - f["ax"], y - f["ay"])
+        )
+        scene = scene.convert("RGB")
+        light = Image.new("RGB", scene.size)
+        ImageDraw.Draw(light).polygon(
+            [(59, 67), (84, 67), (119, 134), (81, 134)],
+            (10, 12, 18) if night else (51, 48, 38),
+        )
+        scene = ImageChops.add(scene, light)
+        tint = Image.new(
+            "RGB", scene.size, (92, 104, 214) if night else (255, 250, 238)
+        )
+        ImageDraw.Draw(tint).rectangle((59, 13, 94, 50), "white")
+        scene = ImageChops.multiply(scene, tint)
+        if night:
+            for radius, a in [(70, 0.05), (50, 0.06), (32, 0.08), (16, 0.12)]:
+                glow = Image.new("RGB", scene.size)
+                dy = int(radius * 0.75)
+                ImageDraw.Draw(glow).ellipse(
+                    (167 - radius, 111 - dy, 167 + radius, 111 + dy),
+                    tuple(round(k * a) for k in (255, 179, 92)),
+                )
+                scene = ImageChops.add(scene, glow)
+            ImageDraw.Draw(scene).rectangle((164, 102, 170, 103), cream)
+            for r, a in [(10, 0.08), (6, 0.12), (3, 0.2)]:
+                glow = Image.new("RGB", scene.size)
+                dy = round(r * 0.7)
+                ImageDraw.Draw(glow).ellipse(
+                    (x - r, y + 3 - dy, x + r, y + 3 + dy),
+                    tuple(round(k * a) for k in (143, 243, 255)),
+                )
+                scene = ImageChops.add(scene, glow)
+        preview.paste(scene, (184 * i, 0))
+    preview.resize((2928, 1280), Image.Resampling.NEAREST).save(
+        ROOT / "docs/art/room-preview.png"
+    )
+
+
+proof()

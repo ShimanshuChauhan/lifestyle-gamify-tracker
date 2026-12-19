@@ -16,19 +16,25 @@ Positions are in art pixels from the top-left: x, y, width, height. Keep each pi
 
 | File | What | Where (x, y, w, h) | Drawn when |
 | --- | --- | --- | --- |
-| `room.png` | Back wall (0–48) with skirting, wooden floor (52–304), bottom wall (304–320) with the door at 20–58 and its mat, and the window frame at 30, 6, 48, 38 with the glass (33, 9, 42, 32) left transparent | the whole canvas | always |
-| `rug.png` | Round teal rug | centred on 86, 192, about 82×58 | always |
-| `desk.png` | Desk with a laptop and mug, a desk lamp on its right (bulb at 135, 38) and a chair in front | 104, 38, 36, 50 | always |
-| `nightstand.png` | Nightstand with an alarm clock (red digits) | 52, 54, 18, 20 | always |
-| `calendar.png` | Wall calendar (yesterday) | 6, 11, 18, 23 | yesterday has open Habits, or in the yesterday view |
-| `poster.png` | Commitments poster: a promise or mountain-and-flag motif | 84, 8, 20, 28 | Commitments apply |
-| `board.png` | Empty corkboard; the app pins the notes on it | 108, 8, 30, 24 | there are notes |
-| `bookshelf.png` | Tall bookshelf full of books (Read) | 142, 0, 34, 62 | always |
-| `bed.png` | Single bed, headboard at the top, pillow, orange checked blanket (Sleep) | 4, 52, 46, 90 | always |
-| `cushion.png` | Round meditation cushion (Meditate), on the rug | centred on 86, 190, about 18×12 | a Habit uses Meditate |
-| `guitar.png` | Acoustic guitar on a stand (Guitar) | 150, 112, 24, 56 | a Habit uses Guitar |
-| `treadmill.png` | Treadmill seen from above, belt running left to right, console on the right (Treadmill) | 94, 266, 80, 36 | a Habit uses Treadmill |
-| `shoes.png` | A pair of running shoes (Walk), by the door | 58, 286, 20, 12 | a Habit uses Walk |
+| `room.png` | Blue wall and skirting through row 66, floor through row 301, plant, mat and door centred at x=39. Window at 53, 8, 48, 48 with clear panes in 59, 13, 36, 38 | whole canvas | always |
+| `rug.png` | Braided teal rug | 36, 162, 107, 88 | always |
+| `desk.png` | Open laptop, books, mug, lamp and blue chair. The lamp glow starts at 167, 97 | 116, 94, 61, 69 | always |
+| `nightstand.png` | Drawer and alarm clock | 65, 72, 25, 32 | always |
+| `calendar.png` | Paper calendar | 6, 17, 23, 29 | yesterday has open Habits, or in the yesterday view |
+| `poster.png` | Mountain and summit flag | 30, 13, 23, 34 | Commitments apply |
+| `board.png` | Corkboard with room for six 7×8 notes starting at 104, 19 and spaced by 9 horizontally and 10 vertically | 100, 13, 34, 31 | there are notes |
+| `bookshelf.png` | Four shelves of books | 135, 7, 41, 73 | always |
+| `bed.png` | Pillow, wood frame and orange checked quilt | 5, 83, 59, 106 | always |
+| `cushion.png` | Plum zafu | 77, 196, 26, 18 | a Habit uses Meditate |
+| `guitar.png` | Acoustic guitar in a tripod cradle | 143, 165, 32, 61 | a Habit uses Guitar |
+| `treadmill.png` | Running belt with raised handrails and console on the right | 86, 241, 88, 57 | a Habit uses Treadmill |
+| `shoes.png` | Red lace-up trainers beside the doormat | 54, 272, 29, 21 | a Habit uses Walk |
+
+These bounds include outlines and exclude cast shadows. In `lib/room-layout.ts`, `TARGETS` adds tap padding and `FURNITURE` marks blocked floor space. The raised treadmill controls extend above the belt. The chair is accessible from the front.
+
+The Character stretches at (80, 161), sits at (136, 151) and sleeps at (34, 106). The action points for reading, playing guitar, meditation, running and walking are (104, 117), (128, 214), (90, 206), (124, 276) and (68, 274). The walk heads to (39, 302) and back. The generic action plays at (101, 150). Sleep uses the pillow.
+
+See the [4× room preview](room-preview.png) for Day at the desk, guitar practice, running and Night in bed. The proof shows all layers with sample notes and approximate lighting. The app adds live labels, effects and habit status.
 
 The board's notes, the clock bubble, the ✓ marks, the Due-now outlines and the Character are drawn by the app and are not in these layers.
 
@@ -72,13 +78,13 @@ One way that keeps the pieces consistent:
 4. Export each layer as a 180×320 PNG with the file name in the table, and drop it into `public/art/room/`.
 5. Run `pnpm test`, then open the app at Morning, Day and Night (MENU → TIME) to check the lighting and the dimming.
 
-The current layers are hand-authored pixel art drawn in code by `scripts/room-art.py` (needs Python with Pillow: `python3 scripts/room-art.py public/art/room`). To go back to the first placeholders, run `pnpm art:placeholders` (it overwrites every layer; pass layer names, such as `pnpm art:placeholders bed`, to export only those).
+The current layers are hand-authored pixel art drawn in code by `scripts/room-art.py` (needs Python with Pillow: `python3 scripts/room-art.py public/art/room`). This also updates the room preview. Run `python3 scripts/character-art.py` afterwards to refresh the character preview. To go back to the first placeholders, run `pnpm art:placeholders` (it overwrites every layer; pass layer names, such as `pnpm art:placeholders bed`, to export only those).
 
 ## Prompts
 
 ### Master prompt (whole room)
 
-> Top-down 3/4 view pixel art of a cosy single bedroom, 16-bit SNES-era style, crisp hard pixel edges, no anti-aliasing, dark purple-brown outlines, limited palette of about 32 colours, flat neutral daylight with no cast shadows and no night lighting. Portrait 9:16 composition seen from above. Along the top: a blue painted back wall with faint vertical wallpaper stripes; from left to right a small wall calendar with a red header, a wooden window with four panes (the glass a flat solid magenta so it can be cut out), a small navy poster with an orange stripe and a mountain-and-flag picture, a cork pinboard, and a tall wooden bookshelf with rows of colourful book spines in the top-right corner. Below the wall, warm honey-brown wooden floor planks. On the left, a single bed with a wooden frame, a white pillow at the top and an orange checked blanket, and beside it a small wooden nightstand with a black alarm clock with red digits. Under the window to the right, a wooden desk with a laptop, a mug and a yellow desk lamp, with a blue chair in front. In the middle of the floor, a round teal rug with a purple round meditation cushion on it. On the right wall, an acoustic guitar on a black stand. Along the bottom wall on the right, a dark grey treadmill with its belt running left to right and its console on the right. At the bottom left, a wooden door in the bottom wall with a doormat, and a pair of red running shoes beside it. No people, no text, no UI.
+> Top-down 3/4 view pixel art of a cosy single bedroom, 16-bit SNES-era style, crisp hard pixel edges, no anti-aliasing, dark purple-brown outlines, limited palette of about 32 colours, flat neutral daylight with no cast shadows and no night lighting. Portrait 9:16 composition seen from above. Along the top: a blue painted back wall with faint vertical wallpaper stripes; from left to right a small wall calendar with a red header, a navy mountain-and-flag poster, a wooden window with four clear panes, a cork pinboard, and a tall wooden bookshelf with rows of colourful book spines in the top-right corner. Below the wall, warm honey-brown wooden floor planks. On the left, a single bed with a wooden frame, a white pillow at the top and an orange checked blanket, and beside it a small wooden nightstand with a black alarm clock with red digits. Below the bookshelf, a wooden desk with a laptop, a mug and a yellow desk lamp, with a blue chair in front. In the middle of the floor, a round teal rug with a purple round meditation cushion on it. On the right wall, an acoustic guitar on a black stand. Along the bottom wall on the right, a dark grey treadmill with its belt running left to right and its console on the right. At the bottom left, a wooden door in the bottom wall with a doormat, and a pair of red running shoes beside it. No people, no text, no UI.
 
 Negative prompt (if supported): *blurry, anti-aliased, smooth gradients, 3D render, isometric diamond grid, perspective distortion, people, characters, text, watermark, night, moonlight, lamp glow, drop shadows.*
 
@@ -88,10 +94,10 @@ Use these to redo a single piece, adding: *"top-down 3/4 view pixel art, 16-bit 
 
 - **room:** an empty bedroom shell seen from above: blue back wall with faint vertical stripes and a dark blue skirting board, honey-brown wooden floor planks, a strip of blue wall along the bottom with a closed wooden door and a beige doormat, a wooden four-pane window frame on the back wall with the glass cut out.
 - **rug:** a round teal rug with a darker teal border ring.
-- **desk:** a small wooden desk seen from above with a closed grey laptop, a cream mug and a yellow desk lamp on the right corner, and a blue padded chair tucked in front.
+- **desk:** a wooden desk seen from above with an open grey laptop, a cream mug and a yellow desk lamp on the right corner, and a blue padded chair tucked in front.
 - **nightstand:** a small wooden nightstand with one drawer and a black alarm clock with red digits on top.
 - **calendar:** a small paper wall calendar with a red header strip and a grid of days, one day circled in red.
-- **poster:** a small navy wall poster with an orange title stripe and a simple light-blue mountain with a cream-and-orange flag on top.
+- **poster:** a navy wall poster with a sunset and a simple light-blue mountain with a cream-and-orange flag on top.
 - **board:** an empty cork pinboard with a thin wooden frame.
 - **bookshelf:** a tall wooden bookshelf with four shelves of colourful book spines of different heights.
 - **bed:** a single bed seen from above, headboard at the top, white pillow, orange-and-rust checked blanket folded back at the top.

@@ -16,15 +16,15 @@ export type Target = ObjectAction | 'board' | 'poster' | 'calendar';
 
 /** The tap target of each thing in the room, a little larger than its art. Also where its Due-now outline goes. */
 export const TARGETS: Record<Target, Box> = {
-  calendar: { x: 5, y: 10, w: 20, h: 25 },
-  poster: { x: 83, y: 7, w: 22, h: 30 },
-  board: { x: 107, y: 7, w: 32, h: 26 },
-  read: { x: 141, y: 0, w: 36, h: 63 },
-  sleep: { x: 3, y: 51, w: 48, h: 92 },
-  meditate: { x: 74, y: 181, w: 24, h: 18 },
-  guitar: { x: 150, y: 112, w: 25, h: 56 },
-  treadmill: { x: 93, y: 265, w: 82, h: 38 },
-  walk: { x: 57, y: 284, w: 23, h: 16 },
+  calendar: { x: 5, y: 16, w: 24, h: 31 },
+  poster: { x: 29, y: 12, w: 25, h: 36 },
+  board: { x: 99, y: 12, w: 36, h: 33 },
+  read: { x: 135, y: 6, w: 42, h: 75 },
+  sleep: { x: 4, y: 82, w: 61, h: 108 },
+  meditate: { x: 76, y: 195, w: 28, h: 20 },
+  guitar: { x: 142, y: 164, w: 34, h: 63 },
+  treadmill: { x: 85, y: 240, w: 90, h: 59 },
+  walk: { x: 53, y: 271, w: 31, h: 23 },
 };
 
 /** What the Character does at a place: a Habit's Action. */
@@ -32,33 +32,33 @@ type Act = ObjectAction | 'generic';
 
 /** Where the Character stands (its feet) to perform each Action: beside the bed, in front of the bookshelf, on the cushion… */
 export const STAND: Record<Act, Pt> = {
-  sleep: { x: 56, y: 120 },
-  read: { x: 156, y: 80 },
-  guitar: { x: 140, y: 150 },
-  meditate: { x: 86, y: 192 },
-  treadmill: { x: 130, y: 288 },
-  walk: { x: 68, y: 282 },
-  generic: { x: 122, y: 98 },
+  sleep: { x: 75, y: 151 },
+  read: { x: 104, y: 117 },
+  guitar: { x: 128, y: 214 },
+  meditate: { x: 90, y: 206 },
+  treadmill: { x: 124, y: 276 },
+  walk: { x: 68, y: 274 },
+  generic: { x: 101, y: 150 },
 };
 
 /**
  * The Character's idle place for each Time of Day, where its sprite's anchor goes (lib/character-sprites.ts): its feet
- * by the bed in the Morning, on the desk chair by Day, and at Night the pillow, in the middle of the bed (4, 52, 46×90).
+ * by the bed in the Morning, on the desk chair by Day, and at Night the pillow, in the middle of the bed (5, 83, 59×106).
  */
 export const IDLE: Record<'morning' | 'day' | 'night', Pt> = {
-  morning: { x: 62, y: 136 },
-  day: { x: 122, y: 80 },
-  night: { x: 27, y: 75 },
+  morning: { x: 80, y: 161 },
+  day: { x: 136, y: 151 },
+  night: { x: 34, y: 106 },
 };
 
 /** The floor the furniture takes, which the Character walks around rather than through. */
 export const FURNITURE: Record<string, Box> = {
-  sleep: { x: 4, y: 52, w: 46, h: 90 },
-  nightstand: { x: 52, y: 54, w: 18, h: 20 },
-  read: { x: 142, y: 0, w: 34, h: 62 },
-  desk: { x: 104, y: 46, w: 36, h: 24 },
-  guitar: { x: 153, y: 114, w: 21, h: 54 },
-  treadmill: { x: 94, y: 266, w: 80, h: 36 },
+  sleep: { x: 5, y: 83, w: 59, h: 106 },
+  nightstand: { x: 65, y: 72, w: 25, h: 32 },
+  read: { x: 135, y: 7, w: 41, h: 73 },
+  desk: { x: 121, y: 109, w: 55, h: 24 },
+  guitar: { x: 143, y: 165, w: 32, h: 61 },
+  treadmill: { x: 86, y: 260, w: 88, h: 38 },
 };
 
 /** Places that are on a piece of furniture: the treadmill's belt, and the bed at Night. */
@@ -94,12 +94,12 @@ export const OBJECT_LAYER: Record<ObjectAction, Layer> = { sleep: 'bed', read: '
 export const artFile = (layer: Layer) => `art/room/${layer}.png`;
 
 /** The window, its glass (where the sky is drawn) and the desk lamp's bulb. */
-export const WINDOW: Box = { x: 30, y: 6, w: 48, h: 38 };
-export const GLASS: Box = { x: 33, y: 9, w: 42, h: 32 };
-export const LAMP: Pt = { x: 135, y: 38 };
+export const WINDOW: Box = { x: 53, y: 8, w: 48, h: 48 };
+export const GLASS: Box = { x: 59, y: 13, w: 36, h: 38 };
+export const LAMP: Pt = { x: 167, y: 97 };
 
 /** The nightstand; the clock bubble points down at it. */
-export const NIGHTSTAND: Box = { x: 52, y: 54, w: 18, h: 20 };
+export const NIGHTSTAND: Box = { x: 65, y: 72, w: 25, h: 32 };
 
 /** Where the notes go on the corkboard, in Habit order; more notes than places are on the board's list only. */
-export const NOTE_SLOTS: Box[] = [0, 1, 2, 3, 4, 5].map((i) => ({ x: 111 + (i % 3) * 9, y: 11 + Math.floor(i / 3) * 10, w: 7, h: 8 }));
+export const NOTE_SLOTS: Box[] = [0, 1, 2, 3, 4, 5].map((i) => ({ x: 104 + (i % 3) * 9, y: 19 + Math.floor(i / 3) * 10, w: 7, h: 8 }));

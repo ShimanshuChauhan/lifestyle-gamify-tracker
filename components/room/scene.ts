@@ -113,9 +113,9 @@ export function drawRoom(c: Ctx, f: RoomFrame) {
   // The pool of light from the window, added before the tint so the tint colours it.
   c.globalCompositeOperation = 'lighter';
   c.fillStyle = rgbCss(L.pool, L.poolAlpha);
-  for (let y = 52; y < 120; y++) {
-    const k = (y - 52) / 68;
-    c.fillRect(Math.round(52 + k * 22), y, Math.round(26 + k * 14), 1);
+  for (let y = 67; y < 135; y++) {
+    const k = (y - 67) / 68;
+    c.fillRect(Math.round(GLASS.x + k * 22), y, Math.round(26 + k * 14), 1);
   }
 
   // The tint over everything but the sky in the glass.
@@ -165,7 +165,7 @@ export function drawRoom(c: Ctx, f: RoomFrame) {
 
 // ---------------- the window sky ----------------
 
-const STARS = [[3, 3], [9, 7], [15, 2], [22, 5], [28, 9], [35, 4], [39, 12], [6, 14], [18, 12], [31, 15], [12, 19], [25, 18]];
+const STARS = [[3, 3], [9, 7], [15, 2], [22, 5], [28, 9], [35, 4], [33, 12], [6, 14], [18, 12], [31, 15], [12, 19], [25, 18]];
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 function sky(c: Ctx, L: Lighting, t: number) {
@@ -183,8 +183,8 @@ function sky(c: Ctx, L: Lighting, t: number) {
     c.globalAlpha = 1;
   };
   fade(L.moon, () => {
-    disc(c, x + 32, y + 8, 4, 4, '#f4ecc8');
-    r(c, x + 30, y + 6, 2, 2, '#d8cfa4');
+    disc(c, x + 28, y + 8, 4, 4, '#f4ecc8');
+    r(c, x + 26, y + 6, 2, 2, '#d8cfa4');
   });
   fade(L.sun, () => disc(c, x + 10, y + 8, 4, 4, '#fff3b0'));
   fade(L.dawn, () => disc(c, x + 22, y + h - 5, 6, 4, '#ffd08a'));
@@ -205,7 +205,7 @@ function sky(c: Ctx, L: Lighting, t: number) {
   r(c, x, y + h - 4, w, 4, ground);
   r(c, x + 2, y + h - 8, 7, 4, ground);
   r(c, x + 14, y + h - 10, 9, 6, ground);
-  r(c, x + 30, y + h - 7, 10, 3, ground);
+  r(c, x + 26, y + h - 7, 10, 3, ground);
   fade(L.lamp, () => {
     for (const [lx, ly] of [[16, 8], [20, 8], [33, 6]]) r(c, x + lx, y + h - ly, 1, 1, '#ffd27a');
   });
