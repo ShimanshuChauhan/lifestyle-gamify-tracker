@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { E2E_EMAIL } from '../playwright.config';
 
-test('sign in, log a Habit by tapping its object in the room, undo it, find the journey map on Progress, and give it a Time of Day', async ({ page }) => {
+test('sign in, log a Habit by tapping its object in the room, undo it, find the journey map on Progress, give it a Time of Day, and pick a time in the Menu', async ({ page }) => {
   const login = await page.request.post('/api/test-login', { data: { email: E2E_EMAIL, timezone: 'Asia/Kolkata' } });
   expect(login.ok()).toBe(true);
 
@@ -71,4 +71,48 @@ test('sign in, log a Habit by tapping its object in the room, undo it, find the 
   await setTimeOfDay(now);
   await expect(book).toHaveAccessibleDescription('Due now');
   await expect(book).toHaveAttribute('data-due-now', 'true');
+
+  // The Menu: pick Night, and a Morning Habit is not Due now, yet can still be logged.
+  await setTimeOfDay('Morning');
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  const openMenu = async () => {
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(menu).toBeVisible();
+  };
+  const time = (name: string) => menu.getByRole('radio', { name });
+
+  await openMenu();
+  await expect(time('Auto')).toHaveAttribute('aria-checked', 'true');
+  await time('Night').click();
+  await expect(time('Night')).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(book).toHaveAccessibleDescription('Not due now');
+  await book.click();
+  await expect(book).toHaveAttribute('aria-pressed', 'true');
+  await book.click();
+  await expect(book).toHaveAttribute('aria-pressed', 'false');
+
+  // The pick is kept on this device across a reload.
+  await page.reload();
+  await expect(book).toHaveAccessibleDescription('Not due now');
+  await openMenu();
+  await expect(time('Night')).toHaveAttribute('aria-checked', 'true');
+
+  // Auto follows the clock again.
+  await time('Auto').click();
+  await expect(time('Auto')).toHaveAttribute('aria-checked', 'true');
+  await menu.getByRole('button', { name: 'Close' }).click();
+  await expect(book).toHaveAccessibleDescription(now === 'Morning' ? 'Due now' : 'Not due now');
+
+  // CHARACTER and LOG YESTERDAY work from the Menu too.
+  await openMenu();
+  await menu.getByRole('button', { name: 'Character' }).click();
+  await expect(page.getByTestId('character-xp')).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await openMenu();
+  await menu.getByRole('button', { name: 'Log yesterday' }).click();
+  await expect(page.getByText('Yesterday', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to today' }).click();
+  await expect(page.getByText('Yesterday', { exact: true })).toBeHidden();
 });

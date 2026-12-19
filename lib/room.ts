@@ -64,6 +64,24 @@ export function pickTime(choice: TimeOfDay | 'auto', now: Date, timezone: string
   return choice === 'auto' ? null : { timeOfDay: choice, day: dayOf(now, timezone) };
 }
 
+/** The localStorage key the Menu keeps its time pick under, on this device only. */
+export const TIME_PICK_KEY = 'lgt.timePick';
+
+/** The time pick saved on this device, as long as it is from today: it lapses when the Day rolls over at 4:00am. */
+export function keptTimePick(saved: string | null, now: Date, timezone: string): TimePick | null {
+  if (!saved) return null;
+  let pick: unknown;
+  try {
+    pick = JSON.parse(saved);
+  } catch {
+    return null;
+  }
+  if (typeof pick !== 'object' || pick === null) return null;
+  const { timeOfDay, day } = pick as Record<string, unknown>;
+  if (timeOfDay !== 'morning' && timeOfDay !== 'day' && timeOfDay !== 'night') return null;
+  return day === dayOf(now, timezone) ? { timeOfDay, day } : null;
+}
+
 /** A Habit in the room: Due now when it fits the Time of Day the room shows; the rest are dimmed but still tappable. */
 export type RoomHabit = DueHabit & { dueNow: boolean };
 

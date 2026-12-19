@@ -101,3 +101,7 @@ _Avoid_: Score, rating, grade
 **Chest**:
 The marker at the top of each week on the journey map, which opens once the week's **Stars** reach two per **Day** that isn't **Rest**; display only, it grants nothing.
 _Avoid_: Loot, bonus, reward box
+
+**Menu**:
+The game-style panel opened from the MENU button in the home screen's HUD. TIME picks which **Time of Day** the room shows (Auto follows the clock); a pick changes the lighting and which **Habits** are **Due now**, is kept on this device only, and lapses when the **Day** rolls over at 4:00am. CHARACTER opens the **Character** sheet and LOG YESTERDAY switches the room to yesterday. Progress, Shop and Manage stay in the tab bar.
+_Avoid_: Settings, options, pause menu

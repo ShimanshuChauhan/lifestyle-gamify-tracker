@@ -9,10 +9,11 @@ import { toggleBreak, toggleCompletion, type ActionResult } from '@/app/actions'
 import { DEFAULT_RULES, weekStartOf, type ApplicableCommitment, type Day, type DayView, type DueHabit, type Snapshot } from '@/lib/engine';
 import { moodOf } from '@/lib/format';
 import { lightingOf } from '@/lib/lighting';
-import { BOARD_PLACES, boardNotes, habitLabel, OBJECT_ACTIONS, type RoomHabit, openDailyHabits, roomAt, type ObjectAction } from '@/lib/room';
+import { BOARD_PLACES, boardNotes, habitLabel, keptTimePick, OBJECT_ACTIONS, pickTime, type RoomHabit, openDailyHabits, roomAt, TIME_PICK_KEY, type TimePick } from '@/lib/room';
 import { CharacterSheet } from '../character-sheet';
 import { burst, buzz, chime } from '../fx';
 import { Hud } from '../hud';
+import { Menu, type TimeChoice } from '../menu';
 import { STAT_STYLE } from '../ui';
 import { draw, H, ROOM, route, W, type Pt, type Rect } from './iso';
 import { DURATION, type Act, type Scene } from './pixels';
@@ -83,6 +84,14 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
     const id = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(id);
   }, []);
+  // The Menu's time pick, kept on this device until the Day rolls over; read after mounting, as the server can't see it.
+  const [pick, setPick] = useState<TimePick | null>(null);
+  useEffect(() => {
+    const kept = keptTimePick(localStorage.getItem(TIME_PICK_KEY), new Date(), timezone);
+    if (kept) setPick(kept);
+    else localStorage.removeItem(TIME_PICK_KEY);
+  }, [timezone]);
+  const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [confirming, setConfirming] = useState<ApplicableCommitment | null>(null);
   const [list, setList] = useState<'notes' | 'commitments' | null>(null);
@@ -97,8 +106,9 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
   const scale = useFit(area);
 
   const view = mode === 'today' ? snapshot.today : snapshot.yesterday;
-  // The Menu's time pick comes later (#6); until then the room follows the clock.
-  const plan = roomAt(view, now, timezone, null);
+  const plan = roomAt(view, now, timezone, pick);
+  // A pick from an earlier Day has lapsed, so the Menu shows Auto again.
+  const timeChoice: TimeChoice = pick && plan.overridden ? pick.timeOfDay : 'auto';
   const board = boardNotes(plan.notes);
   const present: Scene['present'] = Object.fromEntries(OBJECT_ACTIONS.map((a) => [a, !!plan.objects[a]]));
   const done: Scene['done'] = Object.fromEntries(OBJECT_ACTIONS.map((a) => [a, !!plan.objects[a]?.completed]));
@@ -263,6 +273,14 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
     setList(null);
   }
 
+  function chooseTime(choice: TimeChoice) {
+    const next = pickTime(choice, new Date(), timezone);
+    setPick(next);
+    setNow(new Date());
+    if (next) localStorage.setItem(TIME_PICK_KEY, JSON.stringify(next));
+    else localStorage.removeItem(TIME_PICK_KEY);
+  }
+
   // ---------- layout helpers, in canvas pixels ----------
   const box = ([x, y, w, h]: Rect): React.CSSProperties => ({ left: x * U, top: y * U, width: w * U, height: h * U });
   const at = ([x, y]: [number, number]): React.CSSProperties => ({ left: x * U, top: y * U });
@@ -272,7 +290,7 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
     <div className="flex h-dvh flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))]" style={{ background: ROOM.bg }}>
       {/* Fills a wide window beside the phone-width column; later positioned elements paint over it. */}
       <div aria-hidden className="fixed inset-0" style={{ background: ROOM.bg }} />
-      <Hud snapshot={snapshot} onCharacter={() => setSheet(true)} />
+      <Hud snapshot={snapshot} onCharacter={() => setSheet(true)} onMenu={() => setMenu(true)} menuOpen={menu} />
 
       <div ref={area} className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
         <div className="relative shrink-0" style={{ width: W * U * scale, height: H * U * scale }}>
@@ -408,6 +426,15 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
         </ListSheet>
       )}
 
+      {menu && (
+        <Menu
+          time={timeChoice}
+          onTime={chooseTime}
+          onCharacter={() => (setMenu(false), setSheet(true))}
+          onYesterday={() => (setMenu(false), setMode('yesterday'), setConfirming(null), setList(null))}
+          onClose={() => setMenu(false)}
+        />
+      )}
       {sheet && <CharacterSheet snapshot={snapshot} onClose={() => setSheet(false)} />}
     </div>
   );

@@ -1,6 +1,7 @@
 'use client';
 // The status bar on the home screen, styled as a JRPG party-status window: the Character's portrait with its Level
-// (it opens the Character sheet), the mood word, Coins, and thin HP and XP gauges with their numbers.
+// (it opens the Character sheet), the mood word, Coins, and thin HP and XP gauges with their numbers. On the home
+// screen it also has the MENU button.
 import { useState } from 'react';
 import type { Snapshot } from '@/lib/engine';
 import { hpMood, moodOf } from '@/lib/format';
@@ -53,7 +54,7 @@ function Gauge({ label, now, max, shade, meterLabel }: { label: string; now: num
   );
 }
 
-export function Hud({ snapshot, onCharacter }: { snapshot: Snapshot; onCharacter: () => void }) {
+export function Hud({ snapshot, onCharacter, onMenu, menuOpen }: { snapshot: Snapshot; onCharacter: () => void; onMenu?: () => void; menuOpen?: boolean }) {
   const c = snapshot.character;
   const mood = hpMood(c.hp, c.exhausted);
   const moodKey = moodOf(c.hp, c.exhausted);
@@ -90,6 +91,19 @@ export function Hud({ snapshot, onCharacter }: { snapshot: Snapshot; onCharacter
             </span>
           )}
         </div>
+
+        {onMenu && (
+          <button
+            onClick={onMenu}
+            aria-haspopup="dialog"
+            aria-expanded={!!menuOpen}
+            aria-label="Menu"
+            className="shrink-0 self-center px-1.5 py-1 text-[11px] leading-none tracking-widest active:translate-y-px"
+            style={{ color: COLOR.label, background: `${COLOR.ink}b3`, boxShadow: `inset 0 0 0 1px ${COLOR.frame}` }}
+          >
+            MENU
+          </button>
+        )}
       </div>
     </header>
   );

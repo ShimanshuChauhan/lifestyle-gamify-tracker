@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_RULES as rules, evaluate } from '@/lib/engine';
 import { TZ, at, history, weekly } from '@/lib/engine/testing';
-import { type TimePick, boardNotes, habitLabel, openDailyHabits, pickTime, planRoom, roomAt } from './room';
+import { type TimePick, boardNotes, habitLabel, keptTimePick, openDailyHabits, pickTime, planRoom, roomAt } from './room';
 
 const NOW = at('2026-12-05');
 const names = (hs: { name: string }[]) => hs.map((h) => h.name);
@@ -199,5 +199,27 @@ describe('The room at a time', () => {
     const now = at('2026-12-05', '12:00');
     const room = roomAt(evaluate(records, rules, now, TZ).yesterday, now, TZ, pickTime('morning', now, TZ));
     expect(room).toMatchObject({ timeOfDay: 'night', overridden: true, objects: { read: { dueNow: true } } });
+  });
+});
+
+describe('A time pick kept on this device', () => {
+  const morning = at('2026-12-05', '09:00');
+
+  it('reads back a pick saved today', () => {
+    const saved = JSON.stringify(pickTime('night', morning, TZ));
+    expect(keptTimePick(saved, at('2026-12-05', '23:00'), TZ)).toEqual({ timeOfDay: 'night', day: '2026-12-05' });
+    expect(keptTimePick(saved, at('2026-12-06', '03:59'), TZ)).toEqual({ timeOfDay: 'night', day: '2026-12-05' });
+  });
+
+  it('is gone once the Day rolls over at 4am', () => {
+    const saved = JSON.stringify(pickTime('night', morning, TZ));
+    expect(keptTimePick(saved, at('2026-12-06', '04:00'), TZ)).toBeNull();
+  });
+
+  it('is nothing when none was saved, or what was saved is not a pick', () => {
+    expect(keptTimePick(null, morning, TZ)).toBeNull();
+    expect(keptTimePick('not json', morning, TZ)).toBeNull();
+    expect(keptTimePick(JSON.stringify({ timeOfDay: 'noon', day: '2026-12-05' }), morning, TZ)).toBeNull();
+    expect(keptTimePick(JSON.stringify({ timeOfDay: 'anytime', day: '2026-12-05' }), morning, TZ)).toBeNull();
   });
 });
