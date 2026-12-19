@@ -1,5 +1,7 @@
 # A pixel-art room is the home screen
 
+The layout and art here (an isometric bedroom above a living room, drawn in code) are replaced by `0005-top-down-room.md`. The rest still holds.
+
 Supersedes the home-screen part of `0003-journey-map-home-screen.md`. The journey map, **Stars** and **Chests** stay, but move to the Progress tab.
 
 The home screen is a pixel-art home with the **Character** in it, drawn in a 16-bit isometric style: a bedroom above and a living room below, both visible at once and joined by stairs. Every **Habit** is an object in the room, and the object is the button: tapping it records the **Completion** at once, and the Character walks over and performs the Habit's **Action** for about two seconds. Each object carries a name label, looks finished once the Habit is done, and a second tap removes the Completion with no confirmation and no animation. A weekly Habit shows a counter such as "2/4" and stays tappable after its **Target** is met. Tapping a second object during an animation records its Completion and cuts the Character straight to the new Action; nothing queues. There is no tray.
