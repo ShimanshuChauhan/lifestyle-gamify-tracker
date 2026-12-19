@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'rea
 import { toggleBreak, toggleCompletion, type ActionResult } from '@/app/actions';
 import { DEFAULT_RULES, weekStartOf, type ApplicableCommitment, type Day, type DayView, type DueHabit, type Snapshot } from '@/lib/engine';
 import { moodOf } from '@/lib/format';
+import { lightingOf } from '@/lib/lighting';
 import { BOARD_PLACES, boardNotes, habitLabel, OBJECT_ACTIONS, openDailyHabits, roomAt, type ObjectAction } from '@/lib/room';
 import { CharacterSheet } from '../character-sheet';
 import { burst, buzz, chime } from '../fx';
@@ -76,6 +77,12 @@ function useFit(area: React.RefObject<HTMLDivElement | null>) {
 export function Room({ initial, timezone }: { initial: Snapshot; timezone: string }) {
   const [snapshot, setSnapshot] = useState(initial);
   const [mode, setMode] = useState<Mode>('today');
+  // The clock the lighting follows; it ticks each minute so a crossfade plays out while the room is open.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, []);
   const [sheet, setSheet] = useState(false);
   const [confirming, setConfirming] = useState<ApplicableCommitment | null>(null);
   const [list, setList] = useState<'notes' | 'commitments' | null>(null);
@@ -91,7 +98,7 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
 
   const view = mode === 'today' ? snapshot.today : snapshot.yesterday;
   // The Menu's time pick comes later (#6); until then the room follows the clock.
-  const plan = roomAt(view, new Date(), timezone, null);
+  const plan = roomAt(view, now, timezone, null);
   const board = boardNotes(plan.notes);
   const present: Scene['present'] = Object.fromEntries(OBJECT_ACTIONS.map((a) => [a, !!plan.objects[a]]));
   const done: Scene['done'] = Object.fromEntries(OBJECT_ACTIONS.map((a) => [a, !!plan.objects[a]?.completed]));
@@ -105,7 +112,7 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
   const canvas = useRef<HTMLCanvasElement>(null);
   const charHit = useRef<HTMLButtonElement>(null);
   const anim = useRef({ x: ROOM.home.x, y: ROOM.home.y, path: [] as Pt[], pending: null as Act | null, acting: null as Act | null, actStart: 0, last: 0 });
-  const scene = { evening: mode === 'yesterday', present, done, calendar: showCalendar, poster: view.commitments.length > 0, board: plan.notes.length, mood: moodOf(c.hp, c.exhausted) };
+  const scene = { light: lightingOf(plan), present, done, calendar: showCalendar, poster: view.commitments.length > 0, board: plan.notes.length, mood: moodOf(c.hp, c.exhausted) };
   const live = useRef(scene);
   live.current = scene;
 

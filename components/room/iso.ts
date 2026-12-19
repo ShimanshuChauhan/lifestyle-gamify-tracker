@@ -1,6 +1,7 @@
 // The room home screen's art (docs/adr/0004-room-home-screen.md): 16-bit isometric, two diorama rooms stacked,
 // upstairs (bedroom and study) and downstairs (gym and front door), joined by stairs. Shapes are rasterised by hand,
 // one pixel row at a time, so every edge stays crisp. Everything here is in canvas pixels.
+import { shadeCss } from '@/lib/lighting';
 import type { ObjectAction } from '@/lib/room';
 import { isoCharacter, isoReader, isoSleeper } from './iso-char';
 import { GUITAR, O, PLANT, type Scene, effects, put, r } from './pixels';
@@ -121,12 +122,12 @@ export function draw(c: Ctx, s: Scene) {
   shell(c, 0);
   if (s.poster) onLeft(c, 0, POSTER[0], POSTER[1], POSTER[2], POSTER[3], '#fbf0d3');
   onRight(c, 0, 3.5, 5.3, 1.7, 3.6, '#a86f43');
-  onRight(c, 0, 3.7, 5.1, 1.9, 3.4, s.evening ? '#28306b' : '#8fd3f4', null);
-  if (!s.evening) onRight(c, 0, 3.7, 5.1, 1.9, 2.4, '#7cc46a', null);
+  onRight(c, 0, 3.7, 5.1, 1.9, 3.4, s.light.sky, null);
+  onRight(c, 0, 3.7, 5.1, 1.9, 2.4, s.light.hills, null);
   line(c, pr(0, 4.4, 0, 1.9), pr(0, 4.4, 0, 3.4), '#8a5a33');
   line(c, pr(0, 3.7, 0, 2.65), pr(0, 5.1, 0, 2.65), '#8a5a33');
   const sun = pr(0, 4.8, 0, 3.1);
-  r(c, sun[0] - 1, sun[1] - 1, 3, 3, s.evening ? '#fff4d6' : '#ffe066');
+  r(c, sun[0] - 1, sun[1] - 1, 3, 3, s.light.sun);
   // the rug lies under the stool, so the guitar is played against bare boards; the stair hatch lies flat
   flat(c, 0, 3.6, 5.0, 1.9, 3.2, '#b4533c');
   flat(c, 0, 3.85, 4.75, 2.15, 2.95, '#e8b06a', null);
@@ -165,7 +166,7 @@ export function draw(c: Ctx, s: Scene) {
     for (const [lx, ly] of [[3.3, 0.5], [5.35, 0.5], [3.3, 1.55], [5.35, 1.55]]) cuboid(c, 0, lx, lx + 0.15, ly, ly + 0.15, 0, 1.1, WOOD);
     cuboid(c, 0, 3.3, 5.5, 0.5, 1.7, 1.1, 1.25, ['#f2c692', '#c08552', '#a86f43']);
     cuboid(c, 0, 4.95, 5.15, 0.75, 0.95, 1.25, 1.9, STEEL);
-    const lit = s.evening || reading;
+    const lit = s.light.lamp > 0.5 || reading;
     cuboid(c, 0, 4.75, 5.35, 0.55, 1.15, 1.9, 2.3, lit ? ['#fff7c2', '#ffe066', '#ffd23f'] : ['#f0c078', '#e0a458', '#c98a3a']);
     if (has.read && !reading) {
       cuboid(c, 0, 3.6, 4.3, 0.8, 1.3, 1.25, 1.36, ['#d1596a', '#b23a48', '#8a2a38']);
@@ -196,8 +197,8 @@ export function draw(c: Ctx, s: Scene) {
   const open = acting === 'walk' && actT < 2200;
   onRight(c, 1, 0.6, 2.0, 0, 3.3, '#8a5a33');
   if (open) {
-    onRight(c, 1, 0.75, 1.85, 0, 3.15, s.evening ? '#1d1f4d' : '#cfeeff');
-    onRight(c, 1, 0.75, 1.85, 0, 0.9, s.evening ? '#2f5d3a' : '#7cc46a', null);
+    onRight(c, 1, 0.75, 1.85, 0, 3.15, s.light.sky);
+    onRight(c, 1, 0.75, 1.85, 0, 0.9, s.light.hills, null);
   } else {
     onRight(c, 1, 0.75, 1.85, 0, 3.15, '#b9763f');
     onRight(c, 1, 0.95, 1.65, 1.8, 2.9, '#a36838', '#8a5a33');
@@ -276,7 +277,16 @@ export function draw(c: Ctx, s: Scene) {
   // Flat out on the floor, the tired dots rise from the head rather than from above where it would stand.
   const lying = !acting && !s.char.moving && s.mood === 'exhausted';
   effects(c, lying ? { ...s, char: { ...s.char, x: x - 23, y: y + 8 } } : s, pillow, doorway);
-  if (s.evening) r(c, 0, 0, W, H, 'rgba(30,22,80,0.42)');
+  if (s.light.shade.a > 0) r(c, 0, 0, W, H, shadeCss(s.light.shade));
+  // the lamp's warm pool on the desk, drawn over the shade so it lifts the dark around it
+  if (s.light.lamp > 0) {
+    const [lx, ly] = pr(0, 5.05, 0.85, 1.9);
+    const glow = c.createRadialGradient(lx, ly, 1, lx, ly, 26);
+    glow.addColorStop(0, `rgba(255,214,120,${0.4 * s.light.lamp})`);
+    glow.addColorStop(1, 'rgba(255,214,120,0)');
+    c.fillStyle = glow;
+    c.fillRect(lx - 26, ly - 26, 52, 52);
+  }
 }
 
 const at = (room: number, gx: number, gy: number, gz = 0): Pt => {
