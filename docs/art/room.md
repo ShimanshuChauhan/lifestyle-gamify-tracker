@@ -42,7 +42,7 @@ One way that keeps the pieces consistent:
 4. Export each layer as a 180×320 PNG with the file name in the table, and drop it into `public/art/room/`.
 5. Run `pnpm test`, then open the app at Morning, Day and Night (MENU → TIME) to check the lighting and the dimming.
 
-To go back to the placeholders, run `pnpm art:placeholders` (it overwrites every layer; pass layer names, such as `pnpm art:placeholders bed`, to export only those).
+The current layers are hand-authored pixel art drawn in code by `scripts/room-art.py` (needs Python with Pillow: `python3 scripts/room-art.py public/art/room`). To go back to the first placeholders, run `pnpm art:placeholders` (it overwrites every layer; pass layer names, such as `pnpm art:placeholders bed`, to export only those).
 
 ## Prompts
 
