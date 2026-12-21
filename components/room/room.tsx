@@ -478,7 +478,7 @@ export function Room({ initial, timezone }: { initial: Snapshot; timezone: strin
 const chip = (done: boolean, dim: boolean) =>
   `absolute max-w-[110px] cursor-pointer truncate whitespace-nowrap border px-1 py-px text-[10px] leading-tight ${done ? 'border-lime-200/60 bg-[#2f7d3b] text-white' : 'border-[#fff4d6]/40 bg-[#2b2233]/90 text-[#fff4d6]'} ${dim ? 'opacity-50' : ''}`;
 
-/** A Habit not Due now is dimmed (the canvas dims its object and outlines the Due-now ones); done keeps its ✓ look. */
+/** A Habit not Due now is dimmed (the canvas dims its object); done keeps its ✓ look. */
 const dimmed = (h: RoomHabit) => !h.dueNow && !h.completed;
 
 /** Due now, for screen readers and tests: an accessible description, and a data attribute to select on. */

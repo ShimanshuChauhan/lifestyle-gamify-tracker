@@ -1,6 +1,6 @@
 // The top-down bedroom's canvas (docs/adr/0005-top-down-room.md). The room and every piece of furniture are PNG
 // layers from public/art/room/ (docs/art/room.md); this file stacks them and draws, in code, what changes with time
-// and data: the window sky, the lighting, the notes on the board, the Due-now outlines, the ✓ on done Habits and
+// and data: the window sky, the lighting, the notes on the board, the ✓ on done Habits and
 // the Character. Everything is in art pixels on a W×H canvas.
 import { rgbCss, type Lighting, type Rgb } from '@/lib/lighting';
 import type { Mood } from '@/lib/format';
@@ -168,17 +168,15 @@ export function drawRoom(c: Ctx, f: RoomFrame) {
   }
   c.globalCompositeOperation = 'source-over';
 
-  // Due-now outlines and the ✓ on done Habits, last so they read at any time of day.
-  const pulse = 0.45 + 0.35 * Math.sin(f.t / 350);
+  // The ✓ on done Habits, last so it reads at any time of day. Due-now Habits have no mark of their own: the ones
+  // that aren't Due now are dimmed instead.
   for (const [action, m] of Object.entries(f.objects) as [ObjectAction, Marked][]) {
     const box = TARGETS[action];
     if (m.done) check(c, box.x + box.w - 6, box.y);
-    else if (m.dueNow && !f.yesterday) outline(c, box, pulse);
   }
   f.notes.slice(0, NOTE_SLOTS.length).forEach((m, i) => {
     const s = NOTE_SLOTS[i];
     if (m.done) check(c, s.x, s.y + 1);
-    else if (m.dueNow && !f.yesterday) outline(c, s, pulse);
   });
 }
 
@@ -297,16 +295,6 @@ function disc(c: Ctx, cx: number, cy: number, rx: number, ry: number, col: strin
     const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry))));
     if (half > 0) r(c, cx - half, cy + y, half * 2, 1, col);
   }
-}
-
-function outline(c: Ctx, s: Box, a: number) {
-  c.globalCompositeOperation = 'lighter';
-  c.fillStyle = `rgba(255,214,90,${a})`;
-  c.fillRect(s.x - 1, s.y - 1, s.w + 2, 1);
-  c.fillRect(s.x - 1, s.y + s.h, s.w + 2, 1);
-  c.fillRect(s.x - 1, s.y, 1, s.h);
-  c.fillRect(s.x + s.w, s.y, 1, s.h);
-  c.globalCompositeOperation = 'source-over';
 }
 
 function check(c: Ctx, x: number, y: number) {
